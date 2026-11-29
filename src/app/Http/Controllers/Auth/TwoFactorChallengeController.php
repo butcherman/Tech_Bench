@@ -19,12 +19,12 @@ class TwoFactorChallengeController extends Controller
      */
     public function challenge(Request $request)
     {
-        $user = $this->svc->getChallengedUser($request);
-        $via = $this->svc->getMfaMethod($user);
-        $this->svc->provideChallenge($user);
+        // $user = $this->svc->getChallengedUser($request);
+        // $via = $this->svc->getMfaMethod($user);
+        // $this->svc->provideChallenge($user);
 
         return Inertia::render('Auth/TwoFactorChallenge', [
-            'via' => $via,
+            // 'via' => $via,
             'allow-remember' => config('auth.twoFa.allow_save_device'),
             'welcome-message' => fn () => config('app.welcome_message'),
             'home-links' => fn () => config('app.home_links'),

@@ -161,7 +161,7 @@ return [
 
         // Available MFA Methods
         'methods' => [
-            TwoFactorMethod::Email->value => false,
+            // TwoFactorMethod::Email->value => false,
             TwoFactorMethod::Authenticator->value => false,
         ],
     ],

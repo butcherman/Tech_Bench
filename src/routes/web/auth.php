@@ -31,11 +31,15 @@ Route::middleware(['guest', 'throttle:50,120'])->group(function () {
 
 Route::middleware('auth')
     ->prefix('two-factor-authentication/setup')
+    ->controller(TwoFactorSetupController::class)
     ->name('two-factor.setup.')
     ->group(function () {
-        Route::get('/', TwoFactorSetupController::class)->name('index');
-        // Route::get('email-verification', TwoFactorSetupEmailController::class)
+        Route::get('/', 'index')->name('index');
+        Route::get('{method}', 'create')->name('create');
+        // Route::get('email-verification', [TwoFactorSetupEmailController::class, 'setup'])
         //     ->name('email');
-        Route::get('authenticator-app-verification', TwoFactorSetupAuthenticatorController::class)
-            ->name('authenticator');
+        // Route::post('email-verification', [TwoFactorSetupEmailController::class, 'verify'])
+        //     ->name('email.confirm');
+        // Route::get('authenticator-app-verification', TwoFactorSetupAuthenticatorController::class)
+        //     ->name('authenticator');
     });

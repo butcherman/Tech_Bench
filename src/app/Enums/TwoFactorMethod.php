@@ -2,21 +2,12 @@
 
 namespace App\Enums;
 
+use Illuminate\Support\Str;
+
 enum TwoFactorMethod: string
 {
-    case Email = 'email';
+    // case Email = 'email';
     case Authenticator = 'authenticator';
-
-    /**
-     * Get a list of MFA Methods and their setup routes
-     */
-    public function getSetupRoute(): string
-    {
-        return match ($this) {
-            self::Email => '#',
-            self::Authenticator => route('two-factor.setup.authenticator'),
-        };
-    }
 
     /**
      * Get a list of MFA methods and their setup routes.
@@ -24,8 +15,8 @@ enum TwoFactorMethod: string
     public static function getMethods(): array
     {
         return array_map(fn (self $method) => [
-            'name' => $method->value,
-            'setup-route' => $method->getSetupRoute(),
+            'name' => Str::ucfirst($method->value),
+            'setupRoute' => route('two-factor.setup.create', $method->value),
         ], array_values(
             array_filter(self::cases(),
                 fn (self $method) => config("auth.twoFa.methods.{$method->value}",
