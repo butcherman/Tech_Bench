@@ -2,6 +2,7 @@
 
 namespace App\Contracts;
 
+use App\Models\User;
 use Inertia\Response;
 
 interface TwoFactorMethodHandlerContract
@@ -24,7 +25,7 @@ interface TwoFactorMethodHandlerContract
     /**
      * Generate the MFA Challenge for login
      */
-    public function sendChallenge(): void;
+    public function sendChallenge(User $user): void;
 
     /**
      * Verify and validate the MFA Challenge

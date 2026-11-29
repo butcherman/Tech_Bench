@@ -17,6 +17,7 @@ class TwoFactorService
         $user = User::find($userId);
 
         if (! $user) {
+            // TODO - Throw no challenging user exception
             return null;
         }
 
@@ -34,12 +35,12 @@ class TwoFactorService
     /**
      * Check for verification process and complete the necessary steps
      */
-    public function provideChallenge(User $user)
-    {
-        $via = $this->getMfaMethod($user);
+    // public function provideChallenge(User $user)
+    // {
+    //     $via = $this->getMfaMethod($user);
 
-        if ($via === TwoFactorMethod::Email) {
-            $user->generateVerificationCode();
-        }
-    }
+    //     if ($via === TwoFactorMethod::Email) {
+    //         $user->generateVerificationCode();
+    //     }
+    // }
 }

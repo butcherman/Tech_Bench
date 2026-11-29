@@ -3,6 +3,7 @@
 namespace App\Actions\MFA;
 
 use App\Contracts\TwoFactorMethodHandlerContract;
+use App\Models\User;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,10 +28,10 @@ class AuthenticatorHandler implements TwoFactorMethodHandlerContract
         throw new \Exception('Not implemented');
     }
 
-    public function sendChallenge(): void
-    {
-        throw new \Exception('Not implemented');
-    }
+    /**
+     * Fortify will handle the challenge
+     */
+    public function sendChallenge(User $user): void {}
 
     public function verifyChallenge(): bool
     {
