@@ -6,7 +6,7 @@ use Illuminate\Support\Str;
 
 enum TwoFactorMethod: string
 {
-    // case Email = 'email';
+    case Email = 'email';
     case Authenticator = 'authenticator';
 
     /**

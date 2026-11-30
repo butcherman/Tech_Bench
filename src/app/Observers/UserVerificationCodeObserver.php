@@ -2,10 +2,8 @@
 
 namespace App\Observers;
 
-use App\Mail\Auth\VerificationCodeMail;
 use App\Models\UserVerificationCode;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class UserVerificationCodeObserver
 {
@@ -18,10 +16,6 @@ class UserVerificationCodeObserver
             'Generated New User Verification Code',
             $userVerificationCode->load('User')->toArray()
         );
-
-        // Email the code to the user
-        Mail::to($userVerificationCode->user)
-            ->send(new VerificationCodeMail($userVerificationCode));
     }
 
     /**
@@ -33,10 +27,6 @@ class UserVerificationCodeObserver
             'Regenerated User Verification Code',
             $userVerificationCode->load('User')->toArray()
         );
-
-        // Email the code to the user
-        Mail::to($userVerificationCode->user)
-            ->send(new VerificationCodeMail($userVerificationCode));
     }
 
     /**

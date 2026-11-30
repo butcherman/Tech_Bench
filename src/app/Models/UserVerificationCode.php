@@ -17,4 +17,17 @@ class UserVerificationCode extends Model
 
     /** @var array<int, string> */
     public $guarded = ['id', 'created_at', 'updated_at'];
+
+    protected function casts(): array
+    {
+        return [
+            'expires_at' => 'datetime',
+            'attempts' => 'integer',
+        ];
+    }
+
+    public function isExpired(): bool
+    {
+        return ! $this->expires_at || $this->expires_at->isPast();
+    }
 }

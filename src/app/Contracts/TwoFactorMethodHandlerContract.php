@@ -15,12 +15,12 @@ interface TwoFactorMethodHandlerContract
     /**
      * Setup The MFA Method
      */
-    public function setup(): Response;
+    public function setup(User $user): Response;
 
     /**
      * Finish the setup process by verifying MFA
      */
-    public function verify(): bool;
+    public function verify(User $user, string $challenge): bool;
 
     /**
      * Generate the MFA Challenge for login
@@ -30,5 +30,5 @@ interface TwoFactorMethodHandlerContract
     /**
      * Verify and validate the MFA Challenge
      */
-    public function verifyChallenge(): bool;
+    public function verifyChallenge(User $user, string $challenge): bool;
 }

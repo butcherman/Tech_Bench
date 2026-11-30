@@ -13,7 +13,7 @@ class TwoFactorMethodRegistry
     {
         $handler = match ($method) {
             TwoFactorMethod::Authenticator => AuthenticatorHandler::class,
-            // TwoFactorMethod::Email => EmailHandler::class,
+            TwoFactorMethod::Email => EmailHandler::class,
             default => null,
         };
 

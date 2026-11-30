@@ -3,9 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\Auth\TwoFactorController;
-use App\Http\Controllers\Auth\TwoFactorSetupAuthenticatorController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
-use App\Http\Controllers\Auth\TwoFactorSetupEmailController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -36,10 +34,5 @@ Route::middleware('auth')
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('{method}', 'create')->name('create');
-        // Route::get('email-verification', [TwoFactorSetupEmailController::class, 'setup'])
-        //     ->name('email');
-        // Route::post('email-verification', [TwoFactorSetupEmailController::class, 'verify'])
-        //     ->name('email.confirm');
-        // Route::get('authenticator-app-verification', TwoFactorSetupAuthenticatorController::class)
-        //     ->name('authenticator');
+        Route::post('{method}', 'store')->name('store');
     });

@@ -227,27 +227,6 @@ class User extends Authenticatable
     }
 
     /**
-     * Generate a 2FA Code
-     */
-    public function generateVerificationCode(): void
-    {
-        UserVerificationCode::updateOrCreate(
-            ['user_id' => $this->user_id],
-            ['code' => rand(100000, 999999)],
-        );
-    }
-
-    /**
-     * Validate the Verification Code
-     */
-    public function validateVerificationCode(string $code): bool
-    {
-        $storedCode = $this->UserVerificationCode->code;
-
-        return $storedCode === $code;
-    }
-
-    /**
      * Validate a Remember Me device token
      */
     public function validateDeviceToken(string $token): bool

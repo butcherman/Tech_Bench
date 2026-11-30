@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Fortify\TwoFactorConfirmedResponse;
 use App\Enums\TwoFactorMethod;
 use App\Http\Controllers\Controller;
 use App\Services\Auth\TwoFactorMethodRegistry;
@@ -47,7 +48,7 @@ class TwoFactorSetupController extends Controller
         $request->session()->put('two_factor.setup', true);
         $request->session()->put('two_factor.via', $method->value);
 
-        return $handler->setup();
+        return $handler->setup($request->user());
     }
 
     /**
@@ -62,6 +63,10 @@ class TwoFactorSetupController extends Controller
             abort(404);
         }
 
-        return $handler->verify();
+        $res = $handler->verify($request->user(), $request->input('code'));
+
+        if ($res) {
+            return app(TwoFactorConfirmedResponse::class)->toResponse($request);
+        }
     }
 }

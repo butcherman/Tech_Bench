@@ -15,7 +15,7 @@ class AuthenticatorHandler implements TwoFactorMethodHandlerContract
             config('auth.twoFa.methods.authenticator');
     }
 
-    public function setup(): Response
+    public function setup(User $user): Response
     {
         return Inertia::render('Auth/TwoFactorSetupAuthenticator');
     }
