@@ -32,4 +32,9 @@ interface TwoFactorMethodHandlerContract
      * Verify and validate the MFA Challenge
      */
     // public function verifyChallenge(User $user, string $challenge): bool;
+
+    /**
+     * Clear the MFA Setting for the user
+     */
+    public function destroy(User $user): void;
 }

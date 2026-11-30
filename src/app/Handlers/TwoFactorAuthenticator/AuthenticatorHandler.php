@@ -44,4 +44,17 @@ class AuthenticatorHandler implements TwoFactorMethodHandlerContract
     {
         throw new \Exception('Not implemented');
     }
+
+    /**
+     * Remove the Authenticator App as a MFA Method for the user
+     */
+    public function destroy(User $user): void
+    {
+        $user->two_factor_via = null;
+        $user->two_factor_secret = null;
+        $user->two_factor_recovery_codes = null;
+        $user->two_factor_confirmed_at = null;
+
+        $user->save();
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\TwoFactorMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\TwoFactorLoginRequest;
+use App\Models\User;
 use App\Services\Auth\TwoFactorMethodRegistry;
 use App\Services\Auth\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
@@ -57,5 +58,19 @@ class TwoFactorSetupController extends Controller
         $handler = $this->registry->get($method);
 
         return $handler->confirmSetup($request->user(), $request);
+    }
+
+    /**
+     * Remove the MFA Method from the user
+     */
+    public function destroy(TwoFactorMethod $method, User $user)
+    {
+        $this->authorize('update', $user);
+
+        $handler = $this->registry->get($method);
+
+        $handler->destroy($user);
+
+        return back()->with('success', 'Two Factor Reset');
     }
 }
