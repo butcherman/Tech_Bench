@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\Fortify\TwoFactorConfirmedResponse;
 use App\Enums\TwoFactorMethod;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Services\Auth\TwoFactorMethodRegistry;
 use App\Services\Auth\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +14,10 @@ use Inertia\Response;
 
 class TwoFactorSetupController extends Controller
 {
-    public function __construct(protected TwoFactorMethodRegistry $registry, protected TwoFactorService $svc) {}
+    public function __construct(
+        protected TwoFactorMethodRegistry $registry,
+        protected TwoFactorService $svc
+    ) {}
 
     /**
      * Show a list of available MFA Methods
@@ -40,11 +43,6 @@ class TwoFactorSetupController extends Controller
     {
         $handler = $this->registry->get($method);
 
-        if (! $handler->enabled()) {
-            // TODO - Throw Exception
-            abort(404);
-        }
-
         $request->session()->put('two_factor.setup', true);
         $request->session()->put('two_factor.via', $method->value);
 
@@ -54,19 +52,10 @@ class TwoFactorSetupController extends Controller
     /**
      * Validate and save the selected MFA Method
      */
-    public function store(Request $request, TwoFactorMethod $method)
+    public function store(TwoFactorLoginRequest $request, TwoFactorMethod $method)
     {
         $handler = $this->registry->get($method);
 
-        if (! $handler->enabled()) {
-            // TODO - Throw Exception
-            abort(404);
-        }
-
-        $res = $handler->verify($request->user(), $request->input('code'));
-
-        if ($res) {
-            return app(TwoFactorConfirmedResponse::class)->toResponse($request);
-        }
+        return $handler->confirmSetup($request->user(), $request);
     }
 }

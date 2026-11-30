@@ -13,6 +13,8 @@ class DashboardController extends Controller
      */
     public function __invoke(Request $request)
     {
-        return Inertia::render('Home/Dashboard');
+        return Inertia::render('Home/Dashboard', [
+            'session' => $request->session()->all(),
+        ]);
     }
 }

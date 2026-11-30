@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialiteController;
-use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,8 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['guest', 'throttle:50,120'])->group(function () {
     Route::get('/', LoginController::class)->name('home');
-    // Route::post('two-factor-submit', TwoFactorController::class)
-    //     ->name('two-factor.login.email');
+
     /*
     |---------------------------------------------------------------------------
     | Socialite Routes (Azure Login)

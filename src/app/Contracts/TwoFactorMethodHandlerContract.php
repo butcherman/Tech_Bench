@@ -2,6 +2,7 @@
 
 namespace App\Contracts;
 
+use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Models\User;
 use Inertia\Response;
 
@@ -20,15 +21,15 @@ interface TwoFactorMethodHandlerContract
     /**
      * Finish the setup process by verifying MFA
      */
-    public function verify(User $user, string $challenge): bool;
+    public function confirmSetup(User $user, TwoFactorLoginRequest $request): bool;
 
     /**
      * Generate the MFA Challenge for login
      */
-    public function sendChallenge(User $user): void;
+    // public function sendChallenge(User $user): void;
 
     /**
      * Verify and validate the MFA Challenge
      */
-    public function verifyChallenge(User $user, string $challenge): bool;
+    // public function verifyChallenge(User $user, string $challenge): bool;
 }

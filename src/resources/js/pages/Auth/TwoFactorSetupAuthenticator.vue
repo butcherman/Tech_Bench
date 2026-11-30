@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import AppLayout from "@/layouts/AppLayout.vue";
+import Card from "@/core/components/Card.vue";
 import Overlay from "@/core/components/Overlay.vue";
 import TwoFactorForm from "@/features/auth/forms/TwoFactorForm.vue";
 import { ref, onMounted } from "vue";
 import { dataGet, dataPost, isLoading } from "@/core/utilities/axiosWrapper";
 import { enable, qrCode, confirm } from "@/wayfinder/routes/two-factor";
-import Card from "@/core/components/Card.vue";
 
 interface mfaResponse {
     svg: string;
