@@ -2,11 +2,11 @@
 
 namespace App\Services\Auth;
 
-use App\Actions\MFA\EmailHandler;
 use App\Contracts\TwoFactorMethodHandlerContract;
 use App\Enums\TwoFactorMethod;
 use App\Exceptions\Auth\InvalidMultiFactorAuthException;
 use App\Handlers\TwoFactorAuthenticator\AuthenticatorHandler;
+use App\Handlers\TwoFactorAuthenticator\EmailHandler;
 
 class TwoFactorMethodRegistry
 {
@@ -14,7 +14,7 @@ class TwoFactorMethodRegistry
     {
         $handler = match ($method) {
             TwoFactorMethod::Authenticator => AuthenticatorHandler::class,
-            // TwoFactorMethod::Email => EmailHandler::class,
+            TwoFactorMethod::Email => EmailHandler::class,
             default => null,
         };
 

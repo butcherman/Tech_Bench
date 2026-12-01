@@ -2,7 +2,7 @@
 import AppLayout from "@/layouts/AppLayout.vue";
 import Card from "@/core/components/Card.vue";
 import TwoFactorForm from "@/features/auth/forms/TwoFactorForm.vue";
-// import { confirm } from "@/wayfinder/routes/two-factor/setup/email";
+import { store } from "@/wayfinder/routes/two-factor/setup";
 
 defineOptions({ layout: AppLayout });
 
@@ -23,7 +23,10 @@ const props = defineProps<{}>();
                     <h4 class="text-center">
                         Enter the verirication code to confirm setup.
                     </h4>
-                    <TwoFactorForm :allow-remember="false" submit-route="#" />
+                    <TwoFactorForm
+                        :allow-remember="false"
+                        :submit-route="store.url('email')"
+                    />
                 </div>
             </Card>
         </div>

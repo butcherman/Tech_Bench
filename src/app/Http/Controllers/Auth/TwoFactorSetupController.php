@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Fortify\TwoFactorConfirmedResponse;
 use App\Enums\TwoFactorMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\TwoFactorLoginRequest;
@@ -53,17 +54,27 @@ class TwoFactorSetupController extends Controller
     /**
      * Validate and save the selected MFA Method
      */
-    public function store(TwoFactorLoginRequest $request, TwoFactorMethod $method)
+    public function store(TwoFactorLoginRequest $request, TwoFactorMethod $method): TwoFactorConfirmedResponse|RedirectResponse
     {
         $handler = $this->registry->get($method);
 
-        return $handler->confirmSetup($request->user(), $request);
+        $valid = $handler->confirmSetup($request->user(), $request);
+
+        if (! $valid) {
+            return back()
+                ->withErrors(
+                    ['code' => 'The provided code is invalid'],
+                    'form_error'
+                );
+        }
+
+        return app(TwoFactorConfirmedResponse::class);
     }
 
     /**
      * Remove the MFA Method from the user
      */
-    public function destroy(TwoFactorMethod $method, User $user)
+    public function destroy(TwoFactorMethod $method, User $user): RedirectResponse
     {
         $this->authorize('update', $user);
 
