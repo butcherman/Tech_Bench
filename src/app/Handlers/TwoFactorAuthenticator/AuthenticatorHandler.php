@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Models\User;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController;
 
 class AuthenticatorHandler implements TwoFactorMethodHandlerContract
 {
@@ -53,9 +54,10 @@ class AuthenticatorHandler implements TwoFactorMethodHandlerContract
     /**
      * Login challenge is verified by Fortify
      */
-    public function verifyChallenge(User $user, string $challenge): bool
+    public function verifyChallenge(User $user, TwoFactorLoginRequest $request): mixed
     {
-        throw new \Exception('Not implemented');
+        return app(TwoFactorAuthenticatedSessionController::class)
+            ->store($request);
     }
 
     /**
