@@ -26,12 +26,12 @@ interface TwoFactorMethodHandlerContract
     /**
      * Generate the MFA Challenge for login
      */
-    // public function sendChallenge(User $user): void;
+    public function provideChallenge(User $user): void;
 
     /**
      * Verify and validate the MFA Challenge
      */
-    // public function verifyChallenge(User $user, string $challenge): bool;
+    public function verifyChallenge(User $user, TwoFactorLoginRequest $request): mixed;
 
     /**
      * Clear the MFA Setting for the user

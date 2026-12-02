@@ -2,12 +2,14 @@
 
 namespace App\Handlers\TwoFactorAuthenticator;
 
+use App\Actions\Fortify\TwoFactorLoginResponse;
 use App\Contracts\TwoFactorMethodHandlerContract;
 use App\Exceptions\Auth\InvalidMultiFactorAuthException;
 use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Mail\Auth\VerificationCodeMail;
 use App\Models\User;
 use App\Models\UserVerificationCode;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,7 +26,7 @@ class EmailHandler implements TwoFactorMethodHandlerContract
     }
 
     /**
-     * Determine if Authenticator App is enabled
+     * Determine if VMA via email is enabled
      */
     public function enabled(): bool
     {
@@ -33,11 +35,11 @@ class EmailHandler implements TwoFactorMethodHandlerContract
     }
 
     /**
-     * Setup the Authenticator App
+     * Setup the MFA Method
      */
     public function setup(User $user): Response
     {
-        if (session()->missing('has-code')) {
+        if (session()->missing('has-code') || ! $user->UserVerificationCode) {
             $code = $this->generateCode($user);
 
             session()->put('has-code', true);
@@ -51,7 +53,7 @@ class EmailHandler implements TwoFactorMethodHandlerContract
     }
 
     /**
-     * Verification by Authenticator App is passed to Fortify
+     * Verifify MFA Method
      */
     public function confirmSetup(User $user, TwoFactorLoginRequest $request): bool
     {
@@ -67,6 +69,40 @@ class EmailHandler implements TwoFactorMethodHandlerContract
         $this->killCode($user->UserVerificationCode);
 
         return true;
+    }
+
+    /**
+     * Login challenge to the logging in user
+     */
+    public function provideChallenge(User $user): void
+    {
+        if (session()->missing('has-code') || ! $user->UserVerificationCode) {
+            $code = $this->generateCode($user);
+
+            session()->put('has-code', true);
+
+            Mail::to($user->email)->queue(
+                new VerificationCodeMail($user, $code)
+            );
+        }
+    }
+
+    /**
+     * Validate the login challenge
+     */
+    public function verifyChallenge(User $user, TwoFactorLoginRequest $request): mixed
+    {
+        $valid = $this->verifyCode($user, $request->input('code'));
+
+        if (! $valid) {
+            return back()->withErrors('somethign went wrong');
+        }
+
+        Auth::login($user, $request->remember());
+
+        $request->session()->regenerate();
+
+        return app(TwoFactorLoginResponse::class);
     }
 
     /**

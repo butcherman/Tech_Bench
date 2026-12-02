@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialiteController;
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,16 @@ Route::middleware(['guest', 'throttle:50,120'])->group(function () {
         Route::get('auth/callback', 'callback')->name('azure-callback');
     });
 });
+
+Route::post('two-factor-challenge', [
+    TwoFactorChallengeController::class,
+    'verify',
+])
+    ->middleware([
+        'guest:'.config('fortify.guard'),
+        'throttle:two-factor',
+    ])
+    ->name('two-factor.login.store');
 
 Route::middleware('auth')
     ->prefix('two-factor-authentication/setup')

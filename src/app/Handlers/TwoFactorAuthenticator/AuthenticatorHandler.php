@@ -46,6 +46,19 @@ class AuthenticatorHandler implements TwoFactorMethodHandlerContract
     }
 
     /**
+     * Login challenge is provided by Fortify
+     */
+    public function provideChallenge(User $user): void {}
+
+    /**
+     * Login challenge is verified by Fortify
+     */
+    public function verifyChallenge(User $user, string $challenge): bool
+    {
+        throw new \Exception('Not implemented');
+    }
+
+    /**
      * Remove the Authenticator App as a MFA Method for the user
      */
     public function destroy(User $user): void

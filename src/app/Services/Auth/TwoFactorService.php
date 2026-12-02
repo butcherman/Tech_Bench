@@ -27,10 +27,10 @@ class TwoFactorService
     /**
      * Get the method we will be using for 2FA
      */
-    public function getMfaMethod(User $user)
-    {
-        return TwoFactorMethod::tryFrom($user->two_factor_via);
-    }
+    // public function getMfaMethod(User $user)
+    // {
+    //     return TwoFactorMethod::tryFrom($user->two_factor_via);
+    // }
 
     /**
      * Check for verification process and complete the necessary steps

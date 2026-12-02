@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TwoFactorMethod;
 use App\Observers\UserObserver;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -224,6 +225,14 @@ class User extends Authenticatable
         return (int) config('auth.passwords.settings.expire') > 0
             ? Carbon::now()->addDays(config('auth.passwords.settings.expire'))
             : null;
+    }
+
+    /**
+     * Get the method we will be using for 2FA
+     */
+    public function getMfaMethod()
+    {
+        return TwoFactorMethod::tryFrom($this->two_factor_via);
     }
 
     /**
