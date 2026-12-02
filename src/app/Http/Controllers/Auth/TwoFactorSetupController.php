@@ -54,13 +54,19 @@ class TwoFactorSetupController extends Controller
     /**
      * Validate and save the selected MFA Method
      */
-    public function store(TwoFactorLoginRequest $request, TwoFactorMethod $method): TwoFactorConfirmedResponse|RedirectResponse
+    public function store(TwoFactorLoginRequest $request, TwoFactorMethod $method): mixed
     {
         $handler = $this->registry->get($method);
 
-        $valid = $handler->confirmSetup($request->user(), $request);
+        $result = $handler->confirmSetup($request->user(), $request);
 
-        if (! $valid) {
+        // The handler delegated to another controller (Fortify).
+        if (! is_bool($result)) {
+            return $result;
+        }
+
+        // The handler performed its own verification.
+        if (! $result) {
             return back()
                 ->withErrors(
                     ['code' => 'The provided code is invalid'],

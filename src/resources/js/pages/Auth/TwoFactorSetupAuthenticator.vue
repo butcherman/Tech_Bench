@@ -5,7 +5,8 @@ import Overlay from "@/core/components/Overlay.vue";
 import TwoFactorForm from "@/features/auth/forms/TwoFactorForm.vue";
 import { ref, onMounted } from "vue";
 import { dataGet, dataPost, isLoading } from "@/core/utilities/axiosWrapper";
-import { enable, qrCode, confirm } from "@/wayfinder/routes/two-factor";
+import { enable, qrCode } from "@/wayfinder/routes/two-factor";
+import { store } from "@/wayfinder/routes/two-factor/setup";
 
 interface mfaResponse {
     svg: string;
@@ -60,7 +61,7 @@ onMounted(() => getQrCode());
                     <div>
                         <TwoFactorForm
                             :allow-remember="false"
-                            :submit-route="confirm.url()"
+                            :submit-route="store.url('authenticator')"
                         />
                     </div>
                 </Overlay>

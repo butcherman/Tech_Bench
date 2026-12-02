@@ -21,7 +21,7 @@ interface TwoFactorMethodHandlerContract
     /**
      * Finish the setup process by verifying MFA
      */
-    public function confirmSetup(User $user, TwoFactorLoginRequest $request): bool;
+    public function confirmSetup(User $user, TwoFactorLoginRequest $request): mixed;
 
     /**
      * Generate the MFA Challenge for login

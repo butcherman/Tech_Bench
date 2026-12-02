@@ -8,6 +8,8 @@ use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Models\User;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
+use Laravel\Fortify\Http\Controllers\ConfirmedTwoFactorAuthenticationController;
 use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController;
 
 class AuthenticatorHandler implements TwoFactorMethodHandlerContract
@@ -41,9 +43,10 @@ class AuthenticatorHandler implements TwoFactorMethodHandlerContract
     /**
      * Verification by Authenticator App is passed to Fortify
      */
-    public function confirmSetup(User $user, TwoFactorLoginRequest $request): bool
+    public function confirmSetup(User $user, TwoFactorLoginRequest $request): mixed
     {
-        throw new \Exception('Not implemented');
+        return app(ConfirmedTwoFactorAuthenticationController::class)
+            ->store($request, app(ConfirmTwoFactorAuthentication::class));
     }
 
     /**

@@ -7,10 +7,8 @@ use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Services\Auth\TwoFactorMethodRegistry;
 use App\Services\Auth\TwoFactorService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
-use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 
 class TwoFactorChallengeController extends Controller
 {
@@ -47,20 +45,6 @@ class TwoFactorChallengeController extends Controller
      */
     public function verify(TwoFactorLoginRequest $request)
     {
-        // dd('submitted');
-        // $user = $request->challengedUser();
-        // $valid = $user->validateVerificationCode($request->input('code'));
-
-        // if (! $valid) {
-        //     return back()->withErrors([
-        //         'code' => 'The provided code is invalid or has expired',
-        //     ], 'mfa');
-        // }
-
-        // Auth::login($user, $request->remember());
-
-        // return app(TwoFactorLoginResponse::class);
-
         $user = $this->svc->getChallengedUser($request);
         $method = $user->getMfaMethod();
         $handler = $this->registry->get($method);

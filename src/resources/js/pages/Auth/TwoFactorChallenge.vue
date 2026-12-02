@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TwoFactorForm from "@/features/auth/forms/TwoFactorForm.vue";
 import AuthLayout from "@/layouts/AuthLayout.vue";
-import { ref, reactive, onMounted, computed } from "vue";
+import { computed } from "vue";
 import { store } from "@/wayfinder/routes/two-factor/login";
 
 defineOptions({ layout: AuthLayout });
@@ -11,7 +11,7 @@ const props = defineProps<{
     via: MultiFactorMethod;
 }>();
 
-const mfaText = computed(() => {
+const mfaText = computed<string>(() => {
     return {
         email: "A verification code has been sent to your email",
         authenticator:
