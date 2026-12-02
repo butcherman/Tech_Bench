@@ -103,7 +103,7 @@ const onShowRecoveryCodes = async () => {
         </div>
         <Modal
             v-model="showRecoveryModal"
-            title="Store these Recovery Codes in a safe place.  They can be used if you lose access to your Authenticator App"
+            title="Store these Recovery Codes in a safe place.  Each code can only be used one time."
         >
             <div v-for="code in recoveryCodeList" :key="code">
                 {{ code }}
