@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import AppLayout from "@/layouts/AppLayout.vue";
+import AuthLayout from "@/layouts/AuthLayout.vue";
 import Card from "@/core/components/Card.vue";
 import TwoFactorForm from "@/features/auth/forms/TwoFactorForm.vue";
 import { store } from "@/wayfinder/routes/two-factor/setup";
 
-defineOptions({ layout: AppLayout });
-
-const props = defineProps<{}>();
+defineOptions({
+    layout: (props: { current_user?: User }) =>
+        props.current_user ? AppLayout : AuthLayout,
+});
 </script>
 
 <template>

@@ -9,7 +9,7 @@ use App\Models\User;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
-use Laravel\Fortify\Http\Controllers\ConfirmedTwoFactorAuthenticationController;
+use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController;
 
 class AuthenticatorHandler implements TwoFactorMethodHandlerContract
@@ -37,16 +37,25 @@ class AuthenticatorHandler implements TwoFactorMethodHandlerContract
      */
     public function setup(User $user): Response
     {
-        return Inertia::render('Auth/TwoFactorSetupAuthenticator');
+        app(EnableTwoFactorAuthentication::class)($user);
+
+        return Inertia::render('Auth/TwoFactorSetupAuthenticator', [
+            'qrCodeImage' => $user->twoFactorQrCodeSvg(),
+            'qrUrl' => $user->twoFactorQrCodeUrl(),
+        ]);
     }
 
     /**
      * Verification by Authenticator App is passed to Fortify
      */
-    public function confirmSetup(User $user, TwoFactorLoginRequest $request): mixed
+    public function confirmSetup(User $user, TwoFactorLoginRequest $request): bool
     {
-        return app(ConfirmedTwoFactorAuthenticationController::class)
-            ->store($request, app(ConfirmTwoFactorAuthentication::class));
+        app(ConfirmTwoFactorAuthentication::class)(
+            $user,
+            $request->input('code')
+        );
+
+        return true;
     }
 
     /**

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import AppLayout from "@/layouts/AppLayout.vue";
+import AuthLayout from "@/layouts/AuthLayout.vue";
 import BaseButton from "@/core/components/buttons/BaseButton.vue";
 import { useAppData } from "@/core/state/appData";
 
-defineOptions({ layout: AppLayout });
+defineOptions({
+    layout: (props: { current_user?: User }) =>
+        props.current_user ? AppLayout : AuthLayout,
+});
 
 const props = defineProps<{
     required: boolean;
@@ -11,6 +15,7 @@ const props = defineProps<{
         name: MultiFactorMethod;
         setupRoute: string;
     }[];
+    current_user?: User;
 }>();
 
 const { appName } = useAppData();

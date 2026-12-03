@@ -2,7 +2,9 @@
 
 namespace App\Actions\Fortify;
 
+use App\Services\Auth\TwoFactorService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Contracts\TwoFactorConfirmedResponse as TwoFactorConfirmedResponseContract;
 
 class TwoFactorConfirmedResponse implements TwoFactorConfirmedResponseContract
@@ -14,14 +16,36 @@ class TwoFactorConfirmedResponse implements TwoFactorConfirmedResponseContract
      */
     public function toResponse($request)
     {
-        $request->session()->forget('two_factor.setup');
-        $via = $request->session()->pull('two_factor.via');
+        $user = app(TwoFactorService::class)
+            ->getChallengedUser($request);
 
-        $request->user()->two_factor_via = $via;
-        $request->user()->save();
+        if (! $user) {
+            // TODO - Throw exception
+            abort(401);
+        }
+
+        $via = $request->session()->get('two_factor.via');
+        $remember = $request->session()->get('login.remember', false);
+
+        $user->two_factor_via = $via;
+        $user->save();
+
+        if (! Auth::check()) {
+            Auth::login($user, $remember);
+
+            $request->session()->regenerate();
+        }
+
+        $request->session()->forget([
+            'login.id',
+            'login.remember',
+            'login.setup',
+            'two_factor.setup',
+            'two_factor.via',
+        ]);
 
         $request->session()->flash('success', 'MFA Setup Complete');
 
-        return redirect()->route('dashboard');
+        return redirect()->intended(route('dashboard'));
     }
 }

@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
+use App\Http\Middleware\TwoFactorSetupPendingMiddleware;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -36,7 +37,7 @@ Route::post('two-factor-challenge', [
     ])
     ->name('two-factor.login.store');
 
-Route::middleware('auth')
+Route::middleware(TwoFactorSetupPendingMiddleware::class)
     ->prefix('two-factor-authentication/setup')
     ->controller(TwoFactorSetupController::class)
     ->name('two-factor.setup.')

@@ -7,14 +7,14 @@ current:
   patch: 0
   prerelease: dev
   buildmetadata: null
-  commit: '984'
+  commit: '985'
   timestamp:
     year: 2026
     month: 12
-    day: 2
-    hour: 4
-    minute: 37
-    second: 39
+    day: 3
+    hour: 1
+    minute: 25
+    second: 29
     timezone: UTC
 commit:
   mode: git-local

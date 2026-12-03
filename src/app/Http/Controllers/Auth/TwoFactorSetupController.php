@@ -35,6 +35,14 @@ class TwoFactorSetupController extends Controller
         return Inertia::render('Auth/TwoFactorSetup', [
             'required' => config('auth.twoFa.required'),
             'methods' => $methods,
+            'welcome-message' => fn () => config('app.welcome_message'),
+            'home-links' => fn () => config('app.home_links'),
+            'allow-oath' => fn () => config('services.azure.allow_login'),
+            'public-link' => fn () => config('tech-tips.allow_public')
+                ? [
+                    'url' => route('publicTips.index'),
+                    'text' => config('tech-tips.public_link_text'),
+                ] : false,
         ]);
     }
 
@@ -48,7 +56,18 @@ class TwoFactorSetupController extends Controller
         $request->session()->put('two_factor.setup', true);
         $request->session()->put('two_factor.via', $method->value);
 
-        return $handler->setup($request->user());
+        Inertia::share([
+            'welcome-message' => fn () => config('app.welcome_message'),
+            'home-links' => fn () => config('app.home_links'),
+            'allow-oath' => fn () => config('services.azure.allow_login'),
+            'public-link' => fn () => config('tech-tips.allow_public')
+                ? [
+                    'url' => route('publicTips.index'),
+                    'text' => config('tech-tips.public_link_text'),
+                ] : false,
+        ]);
+
+        return $handler->setup($this->svc->getChallengedUser($request));
     }
 
     /**
@@ -58,7 +77,7 @@ class TwoFactorSetupController extends Controller
     {
         $handler = $this->registry->get($method);
 
-        $result = $handler->confirmSetup($request->user(), $request);
+        $result = $handler->confirmSetup($this->svc->getChallengedUser($request), $request);
 
         // The handler delegated to another controller (Fortify).
         if (! is_bool($result)) {

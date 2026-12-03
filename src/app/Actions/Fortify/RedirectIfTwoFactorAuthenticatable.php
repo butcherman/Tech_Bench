@@ -2,11 +2,11 @@
 
 namespace App\Actions\Fortify;
 
-use App\Exceptions\Auth\InvalidMultiFactorAuthException;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable as BaseRedirectIfTwoFactorAuthenticatable;
+use Symfony\Component\HttpFoundation\Response;
 
 class RedirectIfTwoFactorAuthenticatable extends BaseRedirectIfTwoFactorAuthenticatable
 {
@@ -22,7 +22,7 @@ class RedirectIfTwoFactorAuthenticatable extends BaseRedirectIfTwoFactorAuthenti
         $user = $this->validateCredentials($request);
 
         // Is 2FA enabled?
-        if (! $this->twoFactorEnabled()) {
+        if (! config('auth.twoFa.enabled')) {
             return $next($request);
         }
 
@@ -43,14 +43,6 @@ class RedirectIfTwoFactorAuthenticatable extends BaseRedirectIfTwoFactorAuthenti
 
         // Show 2FA Challange
         return $this->redirectToChallenge($request, $user);
-    }
-
-    /**
-     * Determine if two factor is enabled
-     */
-    private function twoFactorEnabled(): bool
-    {
-        return (bool) config('auth.twoFa.enabled');
     }
 
     /**
@@ -87,58 +79,23 @@ class RedirectIfTwoFactorAuthenticatable extends BaseRedirectIfTwoFactorAuthenti
     /**
      * Redirect the user to the appropriate two-factor setup flow.
      */
-    private function redirectToTwoFactorSetup(Request $request, User $user): mixed
+    private function redirectToTwoFactorSetup(Request $request, User $user): RedirectResponse
     {
-        Auth::login($user, $request->input('remember'));
-
-        $methods = $this->availableTwoFactorMethods();
         $request->session()->put([
             'login.id' => $user->getKey(),
             'login.remember' => $request->boolean('remember'),
+            'login.setup' => true,
+            'url.intended' => url()->previous(),
         ]);
 
-        // If no methods are allowed, throw exception
-        if (count($methods) === 0) {
-            throw new InvalidMultiFactorAuthException('Two-factor authentication is required, but no methods are enabled.');
-        }
-
-        // If multiple methods are allowed but none setup, redirect to setup
-        if (count($methods) > 1) {
-            $request->session()->put(
-                'url.intended',
-                url()->previous()
-            );
-
-            return redirect()->route('two-factor.setup.index');
-        }
-
-        // Return to the setup for the one method that is allowed
-        return match ($methods[0]) {
-            'email' => redirect()->route('two-factor.setup.email'),
-            'authenticator' => redirect()->route('two-factor.setup.authenticator'),
-        };
+        return redirect()->route('two-factor.setup.index');
     }
 
     /**
      * Redirect the user to the proper Challenge page
      */
-    private function redirectToChallenge(Request $request, User $user)
+    private function redirectToChallenge(Request $request, User $user): Response
     {
-        return match ($user->two_factor_via) {
-            'email' => $this->twoFactorChallengeResponse($request, $user),
-            'authenticator' => $this->twoFactorChallengeResponse($request, $user),
-            default => throw new InvalidMultiFactorAuthException('Invalid two-factor authentication method')
-        };
-    }
-
-    /**
-     * Get the two-factor methods currently available to users.
-     */
-    private function availableTwoFactorMethods(): array
-    {
-        return collect(config('auth.twoFa.methods'))
-            ->filter()
-            ->keys()
-            ->all();
+        return $this->twoFactorChallengeResponse($request, $user);
     }
 }

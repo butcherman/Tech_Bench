@@ -13,6 +13,10 @@ class TwoFactorService
      */
     public function getChallengedUser(Request $request): ?User
     {
+        if ($request->user()) {
+            return $request->user();
+        }
+
         $userId = $request->session()->get('login.id');
         $user = User::find($userId);
 
