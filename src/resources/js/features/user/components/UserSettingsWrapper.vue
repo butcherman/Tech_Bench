@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Card from "@/core/components/Card.vue";
-// import TwoFactorDevices from "@/features/user/components/TwoFactorDevices.vue";
+import TwoFactorDevices from "@/features/user/components/TwoFactorDevices.vue";
 import TwoFactorSettings from "@/features/user/components/TwoFactorSettings.vue";
 import UserSecurity from "@/features/user/components/UserSecurity.vue";
 import UserSettingsPreferences from "@/features/user/components/UserSettingsPreferences.vue";
@@ -38,7 +38,7 @@ const activeComponent = computed(() => {
         preferences: UserSettingsPreferences,
         security: UserSecurity,
         TwoFaSettings: TwoFactorSettings,
-        // TwoFaDevices: TwoFactorDevices,
+        TwoFaDevices: TwoFactorDevices,
     }[activeComponentName.value];
 });
 

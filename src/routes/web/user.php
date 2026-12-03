@@ -4,6 +4,7 @@ use App\Exceptions\Auth\InitializeUserLinkMissingException;
 use App\Http\Controllers\User\DisabledUserListController;
 use App\Http\Controllers\User\InitializeUserController;
 use App\Http\Controllers\User\PasswordPolicyController;
+use App\Http\Controllers\User\RemoveDeviceTokenController;
 use App\Http\Controllers\User\ResetTwoFaController;
 use App\Http\Controllers\User\ResetUserPasswordController;
 use App\Http\Controllers\User\UpdateUserAccountController;
@@ -50,10 +51,10 @@ Route::middleware('auth.secure')->group(function () {
         Route::put('user-settings/{user}', UpdateUserSettingsController::class)
             ->name('user-settings.update');
 
-        // Route::delete(
-        //     'remove-device/{user}/{token}',
-        //     RemoveDeviceTokenController::class
-        // )->name('remove-device');
+        Route::delete(
+            'remove-device/{user}/{token}',
+            RemoveDeviceTokenController::class
+        )->name('remove-device');
     });
 
     /*
