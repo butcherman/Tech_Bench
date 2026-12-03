@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Exceptions\Auth\InvalidMultiFactorAuthException;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,9 +21,13 @@ class TwoFactorSetupPendingMiddleware
             return $next($request);
         }
 
-        if (! $request->session()->exists('login.id') || ! $request->session()->exists('login.setup')) {
-            // TODO - add proper exception
-            throw new \Exception('I need a proper exception...');
+        if (
+            ! $request->session()->exists('login.id') ||
+            ! $request->session()->exists('login.setup')
+        ) {
+            throw new InvalidMultiFactorAuthException(
+                'Challenged User is missing from setup session'
+            );
         }
 
         return $next($request);

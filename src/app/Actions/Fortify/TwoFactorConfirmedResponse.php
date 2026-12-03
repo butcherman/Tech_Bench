@@ -2,6 +2,7 @@
 
 namespace App\Actions\Fortify;
 
+use App\Exceptions\Auth\InvalidMultiFactorAuthException;
 use App\Services\Auth\TwoFactorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,8 +21,7 @@ class TwoFactorConfirmedResponse implements TwoFactorConfirmedResponseContract
             ->getChallengedUser($request);
 
         if (! $user) {
-            // TODO - Throw exception
-            abort(401);
+            throw new InvalidMultiFactorAuthException('Challenged User is missing from session');
         }
 
         $via = $request->session()->get('two_factor.via');
