@@ -27,10 +27,7 @@ Route::middleware(['guest', 'throttle:50,120'])->group(function () {
     });
 });
 
-Route::post('two-factor-challenge', [
-    TwoFactorChallengeController::class,
-    'verify',
-])
+Route::post('two-factor-challenge', [TwoFactorChallengeController::class, 'verify'])
     ->middleware([
         'guest:'.config('fortify.guard'),
         'throttle:two-factor',

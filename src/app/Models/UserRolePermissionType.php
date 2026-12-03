@@ -41,6 +41,7 @@ class UserRolePermissionType extends Model
 
     public function featureEnabled(): Attribute
     {
+        // TODO - Is this still used?
         return Attribute::make(
             get: fn () => $this->feature_name && Auth::check()
                 ? Auth::user()->features()->active($this->feature_name)

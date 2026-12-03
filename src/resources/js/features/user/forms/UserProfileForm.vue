@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import VueForm from "@/core/forms/components/VueForm.vue";
 import TextInput from "@/core/forms/components/validatedInputs/TextInput.vue";
+import VueForm from "@/core/forms/components/VueForm.vue";
 import { object, string } from "yup";
 import { update } from "@/wayfinder/routes/user/user-account";
 

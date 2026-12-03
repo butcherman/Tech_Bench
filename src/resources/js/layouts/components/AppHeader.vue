@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AuthorizedUser from "./AuthorizedUser.vue";
-import BaseBadge from "@/core/components/badges/BaseBadge.vue";
 import AppSearchForm from "./AppSearchForm.vue";
+import BaseBadge from "@/core/components/badges/BaseBadge.vue";
 import BaseButton from "@/core/components/buttons/BaseButton.vue";
 import { about } from "@/wayfinder/routes";
 

@@ -13,6 +13,9 @@ class CustomerEquipmentWorkbookObserver extends Observer
      */
     public function created(CustomerEquipmentWorkbook $customerEquipmentWorkbook): void
     {
-        Log::info('New Customer Equipment Workbook created', $customerEquipmentWorkbook->toArray());
+        Log::info(
+            'New Customer Equipment Workbook created',
+            $customerEquipmentWorkbook->toArray()
+        );
     }
 }

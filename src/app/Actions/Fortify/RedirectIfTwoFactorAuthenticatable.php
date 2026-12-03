@@ -50,7 +50,8 @@ class RedirectIfTwoFactorAuthenticatable extends BaseRedirectIfTwoFactorAuthenti
      */
     private function twoFactorNeeded(User $user): bool
     {
-        return (bool) ! config('auth.twoFa.required') && is_null($user->two_factor_via);
+        return (bool) ! config('auth.twoFa.required') &&
+            is_null($user->two_factor_via);
     }
 
     /**

@@ -51,6 +51,8 @@ class InitializeUserController extends Controller
 
         Auth::login($token->User);
 
+        $request->session()->regenerate();
+
         return redirect(route('dashboard'))
             ->with('success', __('user.initialized'));
     }

@@ -51,10 +51,8 @@ Route::middleware('auth.secure')->group(function () {
         Route::put('user-settings/{user}', UpdateUserSettingsController::class)
             ->name('user-settings.update');
 
-        Route::delete(
-            'remove-device/{user}/{token}',
-            RemoveDeviceTokenController::class
-        )->name('remove-device');
+        Route::delete('remove-device/{user}/{token}', RemoveDeviceTokenController::class)
+            ->name('remove-device');
     });
 
     /*
@@ -130,7 +128,8 @@ Route::middleware('auth.secure')->group(function () {
                     ->create('New User')
                     ->show(fn (User $user) => $user->fullName)
                     ->edit('Edit Profile');
-            })->withTrashed();
+            })
+            ->withTrashed();
 
         /*
         |-----------------------------------------------------------------------

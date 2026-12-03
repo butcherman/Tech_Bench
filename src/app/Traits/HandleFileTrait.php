@@ -13,7 +13,11 @@ trait HandleFileTrait
     */
     public function cleanFilename(string $name): string
     {
-        $newName = str_replace(' ', '_', preg_replace("([^\w\s\d\-_~,;\[\]\(\).])", '', $name));
+        $newName = str_replace(
+            ' ',
+            '_',
+            preg_replace("([^\w\s\d\-_~,;\[\]\(\).])", '', $name)
+        );
 
         return $newName;
     }

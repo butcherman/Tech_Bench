@@ -25,7 +25,10 @@ class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
         $request->session()->flash('success', 'Welcom Back '.$user->full_name);
 
         if ($request->input('remember_device')) {
-            $token = $this->generateRememberDeviceToken($user, $request->header('User-Agent'));
+            $token = $this->generateRememberDeviceToken(
+                $user,
+                $request->header('User-Agent')
+            );
 
             return $request->wantsJson()
                 ? new JsonResponse('', 204)

@@ -194,7 +194,10 @@ class CustomerFile extends Model
         );
 
         if ($this->cust_equip_id) {
-            $siteChannels[] = new PrivateChannel('customer-equipment.'.$this->cust_equip_id);
+            $siteChannels[] = new PrivateChannel(
+                'customer-equipment.'.
+                $this->cust_equip_id
+            );
         }
 
         $allChannels = array_merge(

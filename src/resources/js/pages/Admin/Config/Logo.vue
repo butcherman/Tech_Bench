@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import LogoManagement from "@/features/admin/components/LogoManagement.vue";
 import AppLayout from "@/layouts/AppLayout.vue";
+import LogoManagement from "@/features/admin/components/LogoManagement.vue";
 
 defineOptions({ layout: AppLayout });
 

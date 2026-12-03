@@ -11,6 +11,7 @@ import type {
     RichTextToolbarPreset,
 } from "@/core/features/editors/types/richText.js";
 
+// TODO - change emit modelValue
 const emit = defineEmits<{
     "update:modelValue": [JSONContent];
     focus: [];

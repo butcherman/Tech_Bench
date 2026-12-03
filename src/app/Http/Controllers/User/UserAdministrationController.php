@@ -97,7 +97,9 @@ class UserAdministrationController extends Controller
         $this->svc->updateUser($request->safe()->collect(), $user);
 
         return redirect(route('admin.user.show', $user->username))
-            ->with('success', __('admin.user.updated', ['user' => $user->full_name]));
+            ->with('success', __('admin.user.updated', [
+                'user' => $user->full_name,
+            ]));
     }
 
     /**

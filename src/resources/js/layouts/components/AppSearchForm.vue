@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import VueForm from "@/core/forms/components/VueForm.vue";
 import TextInput from "@/core/forms/components/validatedInputs/TextInput.vue";
-import { object, string } from "yup";
+import VueForm from "@/core/forms/components/VueForm.vue";
+import { object } from "yup";
 import { computed } from "vue";
 
 defineEmits<{

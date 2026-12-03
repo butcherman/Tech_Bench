@@ -33,6 +33,7 @@ class UserObserver extends Observer
         }
     }
 
+    // TODO - Remove???
     /**
      * Handle the User "deleted" event.
      */

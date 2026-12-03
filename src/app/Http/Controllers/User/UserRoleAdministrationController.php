@@ -87,8 +87,10 @@ class UserRoleAdministrationController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UserRoleAdministrationRequest $request, UserRole $user_role): RedirectResponse
-    {
+    public function update(
+        UserRoleAdministrationRequest $request,
+        UserRole $user_role
+    ): RedirectResponse {
         $this->svc->updateExistingRole($request->safe()->collect(), $user_role);
 
         return redirect(route('admin.user-roles.show', $user_role->role_id))

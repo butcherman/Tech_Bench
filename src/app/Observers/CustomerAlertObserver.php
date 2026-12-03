@@ -13,7 +13,9 @@ class CustomerAlertObserver extends Observer
     public function created(CustomerAlert $customerAlert): void
     {
         Log::info(
-            'New Customer Alert created for '.$customerAlert->Customer->name.' by '.
+            'New Customer Alert created for '.
+                $customerAlert->Customer->name.
+                ' by '.
                 $this->user,
             $customerAlert->toArray()
         );
@@ -25,7 +27,9 @@ class CustomerAlertObserver extends Observer
     public function updated(CustomerAlert $customerAlert): void
     {
         Log::info(
-            'Customer Alert updated for '.$customerAlert->Customer->name.' by '.
+            'Customer Alert updated for '.
+                $customerAlert->Customer->name.
+                ' by '.
                 $this->user,
             $customerAlert->toArray()
         );
@@ -37,7 +41,9 @@ class CustomerAlertObserver extends Observer
     public function deleted(CustomerAlert $customerAlert): void
     {
         Log::info(
-            'Customer Alert deleted for '.$customerAlert->Customer->name.' by '.
+            'Customer Alert deleted for '.
+                $customerAlert->Customer->name.
+                ' by '.
                 $this->user,
             $customerAlert->toArray()
         );

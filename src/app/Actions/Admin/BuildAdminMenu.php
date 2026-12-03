@@ -297,8 +297,11 @@ class BuildAdminMenu
     /**
      * Build a menu item.
      */
-    protected function item(string $label, string $icon, string $routeName): array
-    {
+    protected function item(
+        string $label,
+        string $icon,
+        string $routeName
+    ): array {
         return [
             'label' => $label,
             'icon' => $icon,

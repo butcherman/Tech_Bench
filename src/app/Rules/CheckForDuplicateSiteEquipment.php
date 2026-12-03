@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class CheckForDuplicateSiteEquipment implements DataAwareRule, ValidationRule
 {
+    // TODO - Properly type this
     protected $data;
 
     /**

@@ -12,7 +12,6 @@ trait PhoneNumberTrait
      */
     protected function getPhoneNumberType(string $typeName): PhoneNumberType
     {
-        // return PhoneNumberType::where('description', $typeName)->first();
         return CacheData::phoneTypes()->where('description', $typeName)->first();
     }
 
@@ -21,6 +20,10 @@ trait PhoneNumberTrait
      */
     protected function cleanPhoneString(string $number): string
     {
-        return preg_replace('~.*(\d{3})[^\d]*(\d{3})[^\d]*(\d{4}).*~', '$1$2$3', $number);
+        return preg_replace(
+            '~.*(\d{3})[^\d]*(\d{3})[^\d]*(\d{4}).*~',
+            '$1$2$3',
+            $number
+        );
     }
 }

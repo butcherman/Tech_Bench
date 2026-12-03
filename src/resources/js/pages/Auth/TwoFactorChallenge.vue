@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import TwoFactorForm from "@/features/auth/forms/TwoFactorForm.vue";
+import AuthenticatorRecoveryCodeForm from "@/features/auth/forms/AuthenticatorRecoveryCodeForm.vue";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import TwoFactorForm from "@/features/auth/forms/TwoFactorForm.vue";
 import { computed, ref } from "vue";
 import { store } from "@/wayfinder/routes/two-factor/login";
-import AuthenticatorRecoveryCodeForm from "@/features/auth/forms/AuthenticatorRecoveryCodeForm.vue";
 
 defineOptions({ layout: AuthLayout });
 

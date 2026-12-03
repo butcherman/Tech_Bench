@@ -34,10 +34,16 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->instance(LogoutResponseContract::class, new LogoutResponse);
 
         // Custom Login Response
-        $this->app->instance(TwoFactorLoginResponseContract::class, new TwoFactorLoginResponse);
+        $this->app->instance(
+            TwoFactorLoginResponseContract::class,
+            new TwoFactorLoginResponse
+        );
 
         // Custom Successful Authenticator Setup Response
-        $this->app->instance(TwoFactorConfirmedResponseContract::class, new TwoFactorConfirmedResponse);
+        // $this->app->instance(
+        //     TwoFactorConfirmedResponseContract::class,
+        //     new TwoFactorConfirmedResponse
+        //     );
     }
 
     /**

@@ -23,7 +23,10 @@ class TechTipCommentFlaggedMail extends Mailable implements ShouldQueue
      *
      * @codeCoverageIgnore
      */
-    public function __construct(public User $user, public TechTipComment $comment) {}
+    public function __construct(
+        public User $user,
+        public TechTipComment $comment
+    ) {}
 
     /**
      * Get the message envelope.

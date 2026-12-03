@@ -12,7 +12,21 @@ use Inertia\Response;
 
 class TwoFactorChallengeController extends Controller
 {
-    public function __construct(protected TwoFactorMethodRegistry $registry, protected TwoFactorService $svc) {}
+    public function __construct(
+        protected TwoFactorMethodRegistry $registry,
+        protected TwoFactorService $svc
+    ) {
+        Inertia::share([
+            'welcome-message' => fn () => config('app.welcome_message'),
+            'home-links' => fn () => config('app.home_links'),
+            'allow-oath' => fn () => config('services.azure.allow_login'),
+            'public-link' => fn () => config('tech-tips.allow_public')
+                ? [
+                    'url' => route('publicTips.index'),
+                    'text' => config('tech-tips.public_link_text'),
+                ] : false,
+        ]);
+    }
 
     /**
      * Provide the 2FA Challenge
@@ -29,13 +43,7 @@ class TwoFactorChallengeController extends Controller
             'via' => $method->value,
             'allow-remember' => config('auth.twoFa.allow_save_device'),
             'welcome-message' => fn () => config('app.welcome_message'),
-            'home-links' => fn () => config('app.home_links'),
-            'allow-oath' => fn () => config('services.azure.allow_login'),
-            'public-link' => fn () => config('tech-tips.allow_public')
-                ? [
-                    'url' => route('publicTips.index'),
-                    'text' => config('tech-tips.public_link_text'),
-                ] : false,
+
         ]);
 
     }
@@ -43,12 +51,12 @@ class TwoFactorChallengeController extends Controller
     /**
      * Validate the 2FA Challange response
      */
-    public function verify(TwoFactorLoginRequest $request)
+    public function verify(TwoFactorLoginRequest $request): mixed
     {
         $user = $this->svc->getChallengedUser($request);
         $method = $user->getMfaMethod();
         $handler = $this->registry->get($method);
 
-        $handler->verifyChallenge($user, $request);
+        return $handler->verifyChallenge($user, $request);
     }
 }

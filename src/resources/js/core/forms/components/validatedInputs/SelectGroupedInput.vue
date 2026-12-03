@@ -30,6 +30,7 @@ const props = defineProps<{
 }>();
 
 const { errorMessage, value } = useValidationHelper<string>(toRef(props.name));
+// TODO - Fix Type Error
 </script>
 
 <template>

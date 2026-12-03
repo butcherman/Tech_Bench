@@ -21,7 +21,9 @@ class TwoFactorConfirmedResponse implements TwoFactorConfirmedResponseContract
             ->getChallengedUser($request);
 
         if (! $user) {
-            throw new InvalidMultiFactorAuthException('Challenged User is missing from session');
+            throw new InvalidMultiFactorAuthException(
+                'Challenged User is missing from session'
+            );
         }
 
         $via = $request->session()->get('two_factor.via');

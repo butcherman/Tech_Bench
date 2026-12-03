@@ -114,7 +114,10 @@ class UserAdministrationService
         }
 
         // If the new expire date is less than the current expire, update it
-        if ($newExpireDate < $user->password_expires || is_null($user->password_expires)) {
+        if (
+            $newExpireDate < $user->password_expires ||
+                is_null($user->password_expires)
+        ) {
             $user->password_expires = $newExpireDate;
             $user->save();
         }

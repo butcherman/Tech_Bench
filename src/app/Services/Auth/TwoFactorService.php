@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\Exceptions\Auth\InvalidMultiFactorAuthException;
 use App\Models\DeviceToken;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -21,8 +22,7 @@ class TwoFactorService
         $user = User::find($userId);
 
         if (! $user) {
-            // TODO - Throw no challenging user exception
-            return null;
+            throw new InvalidMultiFactorAuthException('No Challenged User found');
         }
 
         return $user;
