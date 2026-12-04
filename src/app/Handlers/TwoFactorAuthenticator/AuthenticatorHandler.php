@@ -60,6 +60,8 @@ class AuthenticatorHandler implements TwoFactorMethodHandlerContract
 
     /**
      * Login challenge is provided by Fortify
+     *
+     * @codeCoverageIgnore
      */
     public function provideChallenge(User $user): void {}
 
