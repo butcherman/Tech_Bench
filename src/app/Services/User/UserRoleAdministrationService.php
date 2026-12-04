@@ -36,9 +36,10 @@ class UserRoleAdministrationService
     public function getRolePermissionTypes(): Collection
     {
         return UserRolePermissionType::all()
-            ->filter(function ($perm) {
-                return $perm->feature_enabled;
-            })->groupBy('group');
+            // ->filter(function ($perm) {
+            //     return $perm->feature_enabled;
+            // })
+            ->groupBy('group');
     }
 
     /**

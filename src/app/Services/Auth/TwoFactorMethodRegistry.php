@@ -15,13 +15,17 @@ class TwoFactorMethodRegistry
         $handler = match ($method) {
             TwoFactorMethod::Authenticator => AuthenticatorHandler::class,
             TwoFactorMethod::Email => EmailHandler::class,
+            // @codeCoverageIgnoreStart
             default => null,
+            // @codeCoverageIgnoreEnd
         };
 
         if (is_null($handler)) {
+            // @codeCoverageIgnoreStart
             throw new InvalidMultiFactorAuthException(
                 'No matching handler was found for method - '.$method->value
             );
+            // @codeCoverageIgnoreEnd
         }
 
         return app($handler);

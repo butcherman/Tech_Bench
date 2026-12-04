@@ -6,7 +6,7 @@ use App\Models\User;
 
 abstract class Observer
 {
-    protected User $user;
+    protected User|string $user;
 
     public function __construct()
     {
