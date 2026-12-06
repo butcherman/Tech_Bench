@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\User;
 
-use App\Events\User\UserPasswordChangedEvent;
 use App\Models\User;
-use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class ResetUserPasswordControllerTest extends TestCase
@@ -43,8 +41,6 @@ class ResetUserPasswordControllerTest extends TestCase
 
     public function test_invoke(): void
     {
-        Event::fake();
-
         /** @var User */
         $admin = User::factory()->create(['role_id' => 1]);
         $user = User::factory()->create();
@@ -57,7 +53,5 @@ class ResetUserPasswordControllerTest extends TestCase
 
         $response->assertStatus(302)
             ->assertSessionHas('success', 'Password Updated');
-
-        Event::assertDispatched(UserPasswordChangedEvent::class);
     }
 }

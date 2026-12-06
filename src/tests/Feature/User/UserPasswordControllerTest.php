@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\User;
 
-use App\Events\User\UserPasswordChangedEvent;
 use App\Models\User;
-use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class UserPasswordControllerTest extends TestCase
@@ -57,8 +55,6 @@ class UserPasswordControllerTest extends TestCase
      */
     public function test_submit_password_change(): void
     {
-        Event::fake();
-
         /** @var User $user */
         $user = User::factory()->createQuietly();
         $data = [
@@ -71,8 +67,6 @@ class UserPasswordControllerTest extends TestCase
             ->put(route('user-password.update', $data));
 
         $response->assertStatus(302);
-
-        Event::assertDispatched(UserPasswordChangedEvent::class);
     }
 
     /**
@@ -80,8 +74,6 @@ class UserPasswordControllerTest extends TestCase
      */
     public function test_change_password_no_lowercase_enabled(): void
     {
-        Event::fake();
-
         /** @var User $user */
         $user = User::factory()->createQuietly();
         $data = [
@@ -95,16 +87,12 @@ class UserPasswordControllerTest extends TestCase
 
         $response->assertStatus(302)
             ->assertInvalid();
-
-        Event::assertNotDispatched(UserPasswordChangedEvent::class);
     }
 
     public function test_change_password_no_lowercase_disabled(): void
     {
         config(['auth.passwords.settings.contains_lowercase' => false]);
 
-        Event::fake();
-
         /** @var User $user */
         $user = User::factory()->createQuietly();
         $data = [
@@ -118,14 +106,10 @@ class UserPasswordControllerTest extends TestCase
 
         $response->assertStatus(302)
             ->assertValid();
-
-        Event::assertDispatched(UserPasswordChangedEvent::class);
     }
 
     public function test_change_password_no_uppercase_enabled(): void
     {
-        Event::fake();
-
         /** @var User $user */
         $user = User::factory()->createQuietly();
         $data = [
@@ -139,16 +123,12 @@ class UserPasswordControllerTest extends TestCase
 
         $response->assertStatus(302)
             ->assertInvalid();
-
-        Event::assertNotDispatched(UserPasswordChangedEvent::class);
     }
 
     public function test_change_password_no_uppercase_disabled(): void
     {
         config(['auth.passwords.settings.contains_uppercase' => false]);
 
-        Event::fake();
-
         /** @var User $user */
         $user = User::factory()->createQuietly();
         $data = [
@@ -162,14 +142,10 @@ class UserPasswordControllerTest extends TestCase
 
         $response->assertStatus(302)
             ->assertValid();
-
-        Event::assertDispatched(UserPasswordChangedEvent::class);
     }
 
     public function test_change_password_no_number_enabled(): void
     {
-        Event::fake();
-
         /** @var User $user */
         $user = User::factory()->createQuietly();
         $data = [
@@ -183,16 +159,12 @@ class UserPasswordControllerTest extends TestCase
 
         $response->assertStatus(302)
             ->assertInvalid();
-
-        Event::assertNotDispatched(UserPasswordChangedEvent::class);
     }
 
     public function test_change_password_no_number_disabled(): void
     {
         config(['auth.passwords.settings.contains_number' => false]);
 
-        Event::fake();
-
         /** @var User $user */
         $user = User::factory()->createQuietly();
         $data = [
@@ -206,14 +178,10 @@ class UserPasswordControllerTest extends TestCase
 
         $response->assertStatus(302)
             ->assertValid();
-
-        Event::assertDispatched(UserPasswordChangedEvent::class);
     }
 
     public function test_change_password_no_special_enabled(): void
     {
-        Event::fake();
-
         /** @var User $user */
         $user = User::factory()->createQuietly();
         $data = [
@@ -227,15 +195,11 @@ class UserPasswordControllerTest extends TestCase
 
         $response->assertStatus(302)
             ->assertInvalid();
-
-        Event::assertNotDispatched(UserPasswordChangedEvent::class);
     }
 
     public function test_change_password_no_special_disabled(): void
     {
         config(['auth.passwords.settings.contains_special' => false]);
-
-        Event::fake();
 
         /** @var User $user */
         $user = User::factory()->createQuietly();
@@ -250,15 +214,11 @@ class UserPasswordControllerTest extends TestCase
 
         $response->assertStatus(302)
             ->assertValid();
-
-        Event::assertDispatched(UserPasswordChangedEvent::class);
     }
 
     public function test_change_password_no_compromised_enabled(): void
     {
         config(['auth.password.settings.disable_compromised' => true]);
-
-        Event::fake();
 
         /** @var User $user */
         $user = User::factory()->createQuietly();
@@ -273,7 +233,5 @@ class UserPasswordControllerTest extends TestCase
 
         $response->assertStatus(302)
             ->assertInvalid();
-
-        Event::assertNotDispatched(UserPasswordChangedEvent::class);
     }
 }

@@ -6,6 +6,7 @@ import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 
 const props = defineProps<{
     active?: boolean;
+    anchor?: boolean;
     async?: boolean;
     disabled?: boolean;
     flat?: boolean;
@@ -23,9 +24,13 @@ const { getVariantClass, getActiveVariantClass } = useVariantHelper();
  * If the href prop is populated, treat click as link component to allow
  * additional event handling
  */
-const buttonType = computed<typeof Link | "button">(() =>
-    props.href ? Link : "button",
-);
+const buttonType = computed<typeof Link | "button" | "a">(() => {
+    if (!props.href) {
+        return "button";
+    }
+
+    return props.anchor ? "a" : Link;
+});
 
 /**
  * Class and font color for the button
