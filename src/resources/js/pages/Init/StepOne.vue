@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import ApplicationConfigurationForm from "@/features/admin/forms/ApplicationConfigurationForm.vue";
 import InitLayout from "@/layouts/InitLayout.vue";
-import InitApplicationForm from "@/features/init/forms/InitApplicationForm.vue";
 import { onMounted } from "vue";
 import { useSetupState } from "@/features/init/state/setupState";
 
@@ -32,7 +32,7 @@ export default { layout: InitLayout };
             enter the Full URL, the Timezone and the maximum filesize upload
             that will be allowed.
         </p>
-        <InitApplicationForm
+        <ApplicationConfigurationForm
             :settings
             :timezoneList
             init

@@ -8,6 +8,7 @@ import VueForm from "@/core/forms/components/VueForm.vue";
 import { object, number, boolean } from "yup";
 import { submit } from "@/wayfinder/routes/init/step-3";
 import { step2 } from "@/wayfinder/routes/init";
+import Card from "@/core/components/Card.vue";
 
 defineEmits<{
     success: [];
@@ -73,49 +74,50 @@ const schema = object({
         do-not-reset
         @success="$emit('success')"
     >
-        <TextInput
-            id="password-expires"
-            name="password.expire"
-            label="Password Expires in Days (enter 0 for no expiration)"
-        />
-        <fieldset>
-            <legend>Password Complexity</legend>
-            <RangeSliderInput
-                name="password.min_length"
-                label="Password Minimum Length"
-                value-text="Length"
-                :min="3"
-                :max="25"
+        <Card title="Password Policy">
+            <TextInput
+                id="password-expires"
+                name="password.expire"
+                label="Password Expires in Days (enter 0 for no expiration)"
             />
-            <div class="m-3 flex flex-col gap-3">
-                <p>
-                    A password should contain at least one each of the
-                    following:
-                </p>
-                <SwitchInput
-                    name="password.contains_uppercase"
-                    label="Uppercase Letter"
+            <fieldset class="border border-slate-300 rounded-lg p-2">
+                <legend>Password Complexity</legend>
+                <RangeSliderInput
+                    name="password.min_length"
+                    label="Password Minimum Length"
+                    value-text="Length"
+                    :min="3"
+                    :max="25"
                 />
-                <SwitchInput
-                    name="password.contains_lowercase"
-                    label="Lowercase Letter"
-                />
-                <SwitchInput
-                    name="password.contains_number"
-                    label="Number (0-9)"
-                />
-                <SwitchInput
-                    name="password.contains_special"
-                    label="Special Character (!@#$%^&*)"
-                />
-                <SwitchInput
-                    name="password.disable_compromised"
-                    label="Disable Known Compromised Passwords (Example: Pa$$word!)"
-                />
-            </div>
-        </fieldset>
-        <fieldset class="border mb-3 py-3">
-            <legend>Two Factor Authentication</legend>
+                <div class="m-3 flex flex-col gap-3">
+                    <p>
+                        A password should contain at least one each of the
+                        following:
+                    </p>
+                    <SwitchInput
+                        name="password.contains_uppercase"
+                        label="Uppercase Letter"
+                    />
+                    <SwitchInput
+                        name="password.contains_lowercase"
+                        label="Lowercase Letter"
+                    />
+                    <SwitchInput
+                        name="password.contains_number"
+                        label="Number (0-9)"
+                    />
+                    <SwitchInput
+                        name="password.contains_special"
+                        label="Special Character (!@#$%^&*)"
+                    />
+                    <SwitchInput
+                        name="password.disable_compromised"
+                        label="Disable Known Compromised Passwords (Example: Pa$$word!)"
+                    />
+                </div>
+            </fieldset>
+        </Card>
+        <Card title="Two Factor Authentication">
             <div class="ms-4 flex flex-col gap-3">
                 <SwitchInput
                     name="twoFa.enabled"
@@ -143,7 +145,7 @@ const schema = object({
                     label="Allow Authenticator App as Two Factor Method"
                 />
             </div>
-        </fieldset>
+        </Card>
 
         <template #submit-button>
             <div class="flex justify-center gap-3">

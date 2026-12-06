@@ -9,6 +9,7 @@ import VueForm from "@/core/forms/components/VueForm.vue";
 import { object, string, number, boolean } from "yup";
 import { computed } from "vue";
 import { update } from "@/wayfinder/routes/admin/email-settings";
+import { submit } from "@/wayfinder/routes/init/step-2";
 
 defineEmits<{
     success: [];
@@ -22,7 +23,9 @@ const props = defineProps<{
 
 const encryptionTypes = ["NONE", "TLS", "SSL"];
 
-const submitRoute = computed<string>(() => update.url());
+const submitRoute = computed<string>(() =>
+    props.init ? submit.url() : update.url(),
+);
 
 const submitText = computed<string>(() =>
     props.init ? "Save and Continue" : "Update Email Settings",

@@ -7,8 +7,13 @@ import { index } from "@/wayfinder/routes/admin";
 import { onMounted } from "vue";
 import { router } from "@inertiajs/vue3";
 import { saveSetup } from "@/wayfinder/routes/init";
+import InitLayout from "@/layouts/InitLayout.vue";
+import AtomLoader from "@/core/components/loaders/AtomLoader.vue";
+
+defineOptions({ layout: InitLayout });
 
 onMounted(() => {
+    console.log("loading");
     dataGet(saveSetup.url()).then((res) => {
         if (res) {
             router.get(index.url());
@@ -17,13 +22,10 @@ onMounted(() => {
 });
 </script>
 
-<script lang="ts">
-export default { layout: AuthLayout };
-</script>
 <template>
-    <div class="flex justify-center items-center h-screen px-4">
-        <Card title="Completing Setup" size="md">
-            <AdminWatcher />
-        </Card>
+    <div class="flex flex-col justify-center p-2 gap-2">
+        <h1 class="border-b border-slate-300">Completing Setup</h1>
+        <!-- <AdminWatcher /> -->
+        <AtomLoader />
     </div>
 </template>

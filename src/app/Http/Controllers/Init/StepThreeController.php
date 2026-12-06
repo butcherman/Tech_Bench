@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Init;
 
 use App\Http\Controllers\Controller;
-use App\Services\Admin\UserGlobalSettingsService;
+use App\Services\User\UserGlobalSettingsService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;

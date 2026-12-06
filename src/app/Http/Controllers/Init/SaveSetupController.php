@@ -16,6 +16,8 @@ class SaveSetupController extends Controller
     {
         $init($request->session()->get('setup'));
 
+        $request->session()->flash('success', 'Application Initialization Complete');
+
         return response()->json([
             'success' => true,
             'url' => config('app.url'),

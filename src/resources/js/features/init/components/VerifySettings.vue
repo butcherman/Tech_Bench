@@ -113,6 +113,7 @@ const mfaStatus = computed(() => {
                 :href="finish.url()"
                 text="Complete Setup"
                 class="w-3/4"
+                variant="info"
             />
         </div>
     </div>
