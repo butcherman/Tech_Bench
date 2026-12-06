@@ -42,5 +42,8 @@ Route::middleware(TwoFactorSetupPendingMiddleware::class)
         Route::get('/', 'index')->name('index');
         Route::get('{method}', 'create')->name('create');
         Route::post('{method}', 'store')->name('store');
-        Route::delete('{method}/{user}', 'destroy')->name('destroy');
     });
+
+Route::middleware('auth.secure')
+    ->delete('{method}/{user}', [TwoFactorSetupController::class, 'destroy'])
+    ->name('two-factor.setup.destroy');

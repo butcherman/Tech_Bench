@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Exceptions\Auth\InvalidMultiFactorAuthException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Services\Auth\TwoFactorMethodRegistry;
@@ -55,6 +56,13 @@ class TwoFactorChallengeController extends Controller
     {
         $user = $this->svc->getChallengedUser($request);
         $method = $user->getMfaMethod();
+
+        throw_if(
+            is_null($method),
+            InvalidMultiFactorAuthException::class,
+            'User '.$user->fullName.' is trying to submit Multifactor Verification without  a method set'
+        );
+
         $handler = $this->registry->get($method);
 
         return $handler->verifyChallenge($user, $request);

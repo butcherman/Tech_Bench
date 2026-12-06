@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Fortify\TwoFactorConfirmedResponse;
 use App\Enums\TwoFactorMethod;
+use App\Exceptions\Auth\InvalidMultiFactorAuthException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Models\User;
@@ -20,6 +21,12 @@ class TwoFactorSetupController extends Controller
         protected TwoFactorMethodRegistry $registry,
         protected TwoFactorService $svc
     ) {
+        throw_if(
+            ! config('auth.twoFa.enabled'),
+            InvalidMultiFactorAuthException::class,
+            'User trying to access MFA when it is disabled'
+        );
+
         Inertia::share([
             'welcome-message' => fn () => config('app.welcome_message'),
             'home-links' => fn () => config('app.home_links'),
