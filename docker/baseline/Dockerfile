@@ -123,13 +123,13 @@ RUN mkdir -p /scripts /staging /app \
 # Tech Bench Scripts
 ################################################################################
 
-COPY ./download_tb.sh /scripts/
-COPY ./startup.sh /scripts/
-COPY ./update.sh /scripts/
-COPY ./setup.sh /scripts/
-COPY ./scheduler.sh /scripts/
-COPY ./_functions.sh /scripts/
-COPY ./install.sh /scripts/
+COPY ./docker/baseline/download_tb.sh /scripts/
+COPY ./docker/baseline/startup.sh /scripts/
+COPY ./docker/baseline/update.sh /scripts/
+COPY ./docker/baseline/setup.sh /scripts/
+COPY ./docker/baseline/scheduler.sh /scripts/
+COPY ./docker/baseline/_functions.sh /scripts/
+COPY ./docker/baseline/install.sh /scripts/
 
 # Set permissions for scripts
 RUN chmod 775 /scripts/*
