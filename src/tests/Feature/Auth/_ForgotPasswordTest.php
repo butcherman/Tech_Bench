@@ -25,6 +25,8 @@ class _ForgotPasswordTest extends TestCase
      */
     public function test_reset_password_form(): void
     {
+        config(['tech-tips.allow_public' => true]);
+
         $response = $this->get(route('password.request'));
 
         $response->assertSuccessful()

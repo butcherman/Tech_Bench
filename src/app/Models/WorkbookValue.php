@@ -21,7 +21,13 @@ class WorkbookValue extends Model
     protected $guarded = ['id', 'created_at', 'updated_at'];
 
     /** @var array<int, string> */
-    protected $hidden = ['id', 'wb_id', 'CustomerWorkbook', 'public', 'created_at'];
+    protected $hidden = [
+        'id',
+        'wb_id',
+        'CustomerWorkbook',
+        'public',
+        'created_at',
+    ];
 
     protected function casts(): array
     {
@@ -45,7 +51,11 @@ class WorkbookValue extends Model
     */
     public function CustomerWorkbook(): BelongsTo
     {
-        return $this->belongsTo(CustomerEquipmentWorkbook::class, 'wb_id', 'wb_id');
+        return $this->belongsTo(
+            CustomerEquipmentWorkbook::class,
+            'wb_id',
+            'wb_id'
+        );
     }
 
     /*

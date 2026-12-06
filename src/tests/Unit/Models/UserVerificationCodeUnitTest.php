@@ -4,6 +4,7 @@ namespace Tests\Unit\Models;
 
 use App\Models\User;
 use App\Models\UserVerificationCode;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
@@ -21,18 +22,24 @@ class UserVerificationCodeUnitTest extends TestCase
         $this->model = UserVerificationCode::create([
             'user_id' => User::factory()->create()->user_id,
             'code' => '1234',
+            'expires_at' => Carbon::now()->addMinutes(10),
         ]);
     }
 
     /*
     |---------------------------------------------------------------------------
-    | Test Model Relationships
+    | Additional Methods
     |---------------------------------------------------------------------------
     */
-    public function test_user_relationship(): void
+    public function test_is_expired_valid(): void
     {
-        $user = User::find($this->model->user_id);
+        $this->assertFalse($this->model->isExpired());
+    }
 
-        $this->assertEquals($user->toArray(), $this->model->User->toArray());
+    public function test_is_expired_true(): void
+    {
+        $this->travel(10)->minutes();
+
+        $this->assertTrue($this->model->isExpired());
     }
 }

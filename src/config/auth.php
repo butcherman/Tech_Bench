@@ -161,8 +161,14 @@ return [
 
         // Available MFA Methods
         'methods' => [
-            // TwoFactorMethod::Email->value => true,
-            // TwoFactorMethod::Authenticator->value => true,
+            TwoFactorMethod::Email->value => false,
+            TwoFactorMethod::Authenticator->value => false,
+        ],
+
+        // Special settings for Email MFA
+        'email' => [
+            'code_expiration' => 10, // Minutes
+            'max_attempts' => 5,
         ],
     ],
 

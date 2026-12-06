@@ -16,6 +16,7 @@ const props = defineProps<{
 
 const { authorizedUser } = useUserState();
 
+// TODO - Change to proper emit/update v-model
 const isOpen = computed({
     get: () => props.open,
     set: (value) => emit("update:open", value),

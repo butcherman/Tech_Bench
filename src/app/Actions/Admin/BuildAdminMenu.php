@@ -56,26 +56,26 @@ class BuildAdminMenu
                 'admin.user.deactivated'
             );
 
-            // $menu[] = $this->item(
-            //     'Password Policy',
-            //     'fas fa-user-lock',
-            //     'admin.user.password-policy.edit'
-            // );
+            $menu[] = $this->item(
+                'Password Policy',
+                'fas fa-user-lock',
+                'admin.user.password-policy.edit'
+            );
 
-            // $menu[] = $this->item(
-            //     'User Security Settings',
-            //     'cog',
-            //     'admin.user.user-settings.edit'
-            // );
+            $menu[] = $this->item(
+                'User Security Settings',
+                'cog',
+                'admin.user.user-settings.edit'
+            );
         }
 
-        // if ($this->can('Manage Permissions')) {
-        //     $menu[] = $this->item(
-        //         'Roles & Permissions',
-        //         'fas fa-users-cog',
-        //         'admin.user-roles.index'
-        //     );
-        // }
+        if ($this->can('Manage Permissions')) {
+            $menu[] = $this->item(
+                'Roles & Permissions',
+                'fas fa-users-cog',
+                'admin.user-roles.index'
+            );
+        }
 
         return $menu;
     }
@@ -297,8 +297,11 @@ class BuildAdminMenu
     /**
      * Build a menu item.
      */
-    protected function item(string $label, string $icon, string $routeName): array
-    {
+    protected function item(
+        string $label,
+        string $icon,
+        string $routeName
+    ): array {
         return [
             'label' => $label,
             'icon' => $icon,

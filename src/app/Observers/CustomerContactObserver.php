@@ -13,7 +13,8 @@ class CustomerContactObserver extends Observer
     public function created(CustomerContact $customerContact): void
     {
         Log::info(
-            'New Customer Contact created for '.$customerContact->Customer->name.
+            'New Customer Contact created for '.
+                $customerContact->Customer->name.
                 ' by '.$this->user,
             $customerContact->toArray()
         );

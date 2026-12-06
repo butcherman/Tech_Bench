@@ -30,9 +30,10 @@ class BackupWasSuccessfulNotification extends BaseNotification implements Should
                 'disk_name' => 'backups',
             ]));
 
-        $this->backupDestinationProperties()->each(function ($value, $name) use ($mailMessage) {
-            $mailMessage->line("{$name}: {$value}");
-        });
+        $this->backupDestinationProperties()
+            ->each(function ($value, $name) use ($mailMessage) {
+                $mailMessage->line("{$name}: {$value}");
+            });
 
         return $mailMessage;
     }

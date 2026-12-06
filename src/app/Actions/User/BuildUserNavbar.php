@@ -64,24 +64,25 @@ class BuildUserNavbar
      */
     private function getAdminNav(): Collection
     {
-        return collect([])->when($this->seeAdminLink($this->user), function ($collection) {
-            $collection->add([
-                'label' => 'Administration',
-                'route' => route('admin.index'),
-                'icon' => 'cog',
-            ]);
-        })->when($this->seeMaintenanceLink($this->user), function ($collection) {
-            $collection->add([
-                'label' => 'Maintenance',
-                'route' => '#',
-                'icon' => 'wrench',
-            ]);
-        })->when($this->seeReportLink($this->user), function ($collection) {
-            $collection->add([
-                'label' => 'Reports',
-                'icon' => 'chart-bar',
-                'route' => '#', // route('reports.index'),
-            ]);
-        });
+        return collect([])
+            ->when($this->seeAdminLink($this->user), function ($collection) {
+                $collection->add([
+                    'label' => 'Administration',
+                    'route' => route('admin.index'),
+                    'icon' => 'cog',
+                ]);
+            })->when($this->seeMaintenanceLink($this->user), function ($collection) {
+                $collection->add([
+                    'label' => 'Maintenance',
+                    'route' => '#',
+                    'icon' => 'wrench',
+                ]);
+            })->when($this->seeReportLink($this->user), function ($collection) {
+                $collection->add([
+                    'label' => 'Reports',
+                    'icon' => 'chart-bar',
+                    'route' => '#', // route('reports.index'),
+                ]);
+            });
     }
 }

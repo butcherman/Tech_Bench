@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\Mail\Auth\VerificationCodeMail;
+use App\Enums\TwoFactorMethod;
 use App\Models\Customer;
 use App\Models\DeviceToken;
 use App\Models\FileLink;
@@ -17,7 +17,6 @@ use App\Models\UserVerificationCode;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class UserUnitTest extends TestCase
@@ -242,54 +241,33 @@ class UserUnitTest extends TestCase
         );
     }
 
-    public function test_generate_verification_code(): void
+    public function test_get_mfa_method_null(): void
     {
-        Mail::fake();
+        $res = $this->model->getMfaMethod();
 
-        $this->model->generateVerificationCode();
-
-        Mail::assertQueued(VerificationCodeMail::class);
+        $this->assertNull($res);
     }
 
-    public function test_generate_verification_code_again(): void
+    public function test_get_mfa_method_email(): void
     {
-        Mail::fake();
+        $this->model->two_factor_via = 'email';
+        $this->model->save();
+        $this->model->refresh();
 
-        $this->model->generateVerificationCode();
-        $currentCode = UserVerificationCode::where(
-            'user_id',
-            $this->model->user_id
-        )->first();
+        $res = $this->model->getMfaMethod();
 
-        // Re-submit the generate command
-        $this->model->generateVerificationCode();
-
-        $this->assertNotEquals(
-            $currentCode->toArray(),
-            $this->model->UserVerificationCode->toArray()
-        );
-
-        Mail::assertQueued(VerificationCodeMail::class);
+        $this->assertEquals($res, TwoFactorMethod::Email);
     }
 
-    public function test_validate_verification_code_pass(): void
+    public function test_get_mfa_method_authenticator(): void
     {
-        UserVerificationCode::createQuietly([
-            'user_id' => $this->model->user_id,
-            'code' => '123456',
-        ]);
+        $this->model->two_factor_via = 'authenticator';
+        $this->model->save();
+        $this->model->refresh();
 
-        $this->assertTrue($this->model->validateVerificationCode(123456));
-    }
+        $res = $this->model->getMfaMethod();
 
-    public function test_validate_verification_code_fail(): void
-    {
-        UserVerificationCode::createQuietly([
-            'user_id' => $this->model->user_id,
-            'code' => '123456',
-        ]);
-
-        $this->assertFalse($this->model->validateVerificationCode(654321));
+        $this->assertEquals($res, TwoFactorMethod::Authenticator);
     }
 
     public function test_validate_device_token(): void

@@ -27,7 +27,6 @@ const canExecute = computed<boolean>(
 <template>
     <BaseButton
         size="sm"
-        variant="none"
         flat
         class="font-semibold"
         :icon="item.text ? '' : item.icon"

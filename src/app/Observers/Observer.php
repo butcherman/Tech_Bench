@@ -2,10 +2,11 @@
 
 namespace App\Observers;
 
+use App\Models\User;
+
 abstract class Observer
 {
-    /** @var User|string */
-    protected $user;
+    protected User|string $user;
 
     public function __construct()
     {

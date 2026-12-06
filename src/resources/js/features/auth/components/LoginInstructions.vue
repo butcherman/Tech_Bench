@@ -18,6 +18,7 @@ const props = defineProps<{
                 <BaseButton
                     :href="azureLogin.url()"
                     class="w-full text-blue-800"
+                    anchor
                 >
                     Sign In With Microsoft
                 </BaseButton>

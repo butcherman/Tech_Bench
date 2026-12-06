@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TwoFactorMethod;
 use App\Observers\UserObserver;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -227,24 +228,11 @@ class User extends Authenticatable
     }
 
     /**
-     * Generate a 2FA Code
+     * Get the method we will be using for 2FA
      */
-    public function generateVerificationCode(): void
+    public function getMfaMethod()
     {
-        UserVerificationCode::updateOrCreate(
-            ['user_id' => $this->user_id],
-            ['code' => rand(100000, 999999)],
-        );
-    }
-
-    /**
-     * Validate the Verification Code
-     */
-    public function validateVerificationCode(string $code): bool
-    {
-        $storedCode = $this->UserVerificationCode->code;
-
-        return $storedCode === $code;
+        return TwoFactorMethod::tryFrom($this->two_factor_via);
     }
 
     /**

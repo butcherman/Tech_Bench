@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Events\User\UserEmailChangedEvent;
+use App\Events\User\UserPasswordChangedEvent;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 
@@ -31,8 +32,13 @@ class UserObserver extends Observer
                 new UserEmailChangedEvent($user, $user->getOriginal('email'))
             );
         }
+
+        if ($user->wasChanged('password')) {
+            event(new UserPasswordChangedEvent($user));
+        }
     }
 
+    // TODO - Remove???
     /**
      * Handle the User "deleted" event.
      */

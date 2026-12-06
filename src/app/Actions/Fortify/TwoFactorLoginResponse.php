@@ -4,7 +4,6 @@ namespace App\Actions\Fortify;
 
 use App\Models\DeviceToken;
 use App\Models\User;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Karmendra\LaravelAgentDetector\AgentDetector;
@@ -25,27 +24,33 @@ class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
         $request->session()->flash('success', 'Welcom Back '.$user->full_name);
 
         if ($request->input('remember_device')) {
-            $token = $this->generateRememberDeviceToken($user, $request->header('User-Agent'));
+            $token = $this->generateRememberDeviceToken(
+                $user,
+                $request->header('User-Agent'),
+                $request->ip(),
+            );
 
             return $request->wantsJson()
-                ? new JsonResponse('', 204)
+                ? response()->noContent()
                 : redirect()->intended(Fortify::redirects('login'))
                     ->withCookie('remember_device', $token, 259200);
         }
 
         return $request->wantsJson()
-            ? new JsonResponse('', 204)
+            ? response()->noContent()
             : redirect()->intended(Fortify::redirects('login'));
     }
 
     /**
      * Generate a Remember token for a device
      */
-    protected function generateRememberDeviceToken(User $user, string $userAgent): string
-    {
+    protected function generateRememberDeviceToken(
+        User $user,
+        string $userAgent,
+        string $ipAddr
+    ): string {
         $token = Str::random(60);
         $agent = new AgentDetector($userAgent);
-        $ipAddr = request()->ip();
 
         $devToken = new DeviceToken([
             'token' => $token,
