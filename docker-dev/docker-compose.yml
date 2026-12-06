@@ -15,12 +15,12 @@ volumes:
     dbDevData:
     redisDevData:
     meilisearchDevData:
-    backupData:
-        driver: local
-        driver_opts:
-            type: 'none'
-            o: 'bind'
-            device: './backupData'
+    # backupData:
+    #     driver: local
+    #     driver_opts:
+    #         type: 'none'
+    #         o: 'bind'
+    #         device: './backupData'
 
 services:
     #  Application Container
@@ -120,21 +120,17 @@ services:
 
     #  MySQL Database Container
     database:
-        image: butcherman/tech_bench_database:1.0
+        image: butcherman/tech_bench_database:2.0-dev
         container_name: database
         restart: unless-stopped
         volumes:
-            - dbDevData:/bitnami/mysql/data
-            # - ./database/testDatabase.sql:/docker-entrypoint-initdb.d/testDatabase.sql
+            - dbDevData:/var/lib/mysql
+        environment:
+            - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
         networks:
             - app-tier
         ports:
             - "3306:3306"
-        healthcheck:
-            test: ['CMD', '/opt/bitnami/scripts/mysql/healthcheck.sh']
-            interval: 15s
-            timeout: 5s
-            retries: 6
 
     #  Redis Container for Cache, Job and Email Queuing
     redis:
