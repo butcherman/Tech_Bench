@@ -61,13 +61,17 @@ class FileUpload extends Model
     |---------------------------------------------------------------------------
     */
 
+    protected function getStoragePath(): string
+    {
+        return trim($this->folder, '/').'/'.$this->hash_name;
+    }
+
     /**
      * Verify that the file exists in the storage system.
      */
     public function fileExists(): bool
     {
-        return Storage::disk($this->disk)
-            ->exists($this->folder.DIRECTORY_SEPARATOR.$this->hash_name);
+        return Storage::disk($this->disk)->exists($this->getStoragePath());
     }
 
     /**
@@ -76,6 +80,6 @@ class FileUpload extends Model
     public function getFilePath(): string
     {
         return Storage::disk($this->disk)
-            ->path($this->folder.DIRECTORY_SEPARATOR.$this->hash_name);
+            ->path($this->getStoragePath());
     }
 }

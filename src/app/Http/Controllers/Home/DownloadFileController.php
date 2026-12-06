@@ -7,47 +7,41 @@ use App\Http\Controllers\Controller;
 use App\Models\FileUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DownloadFileController extends Controller
 {
     /**
      * Attempt to download the selected file
      */
-    public function __invoke(Request $request, ValidateFileForDownload $svc, FileUpload $file, string $fileName): void
-    {
+    public function __invoke(
+        Request $request,
+        ValidateFileForDownload $svc,
+        FileUpload $file,
+        string $fileName
+    ): StreamedResponse {
+        Log::info('Download request received', [
+            'request_id' => $request->header('X-Request-ID'),
+            'file_id' => $file->file_id,
+            'file_name' => $fileName,
+            'disk' => $file->disk,
+            'user_id' => $request->user()?->getKey(),
+            'ip' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
         // Make sure user is allowed to download file
         $svc($file, $fileName, $request->user());
 
-        // @codeCoverageIgnoreStart
-        $path = $file->getFilePath();
+        $path = $file->folder.DIRECTORY_SEPARATOR.$file->hash_name;
 
-        Log::info('File being downloaded', [
-            'path' => $path,
-            'file_name' => $fileName,
-            'public' => $file->public,
-            'user' => $request->user() ? $request->user()->username : null,
-            'ip_address' => $request->ip(),
-            'file_data' => $file->toArray(),
+        Log::info('Download validation successful', [
+            'file_id' => $file->file_id,
+            'disk' => $file->disk,
+            'file_exists' => $file->fileExists(),
         ]);
 
-        //  Prepare header information for file download
-        header('Content-Description:  File Transfer');
-        header('Content-Type: application/octet-stream');
-        header('Content-Disposition: attachment; filename='.basename($fileName));
-        header('Content-Transfer-Encoding:  binary');
-        header('Expires:  0');
-        header('Cache-Control:  must-revalidate, post-check=0, pre-check=0');
-        header('Pragma:  public');
-        header('Content-Length:  '.filesize($path));
-
-        //  Begin the file download.  File is streamed in chunks for smoother download
-        set_time_limit(0);
-        $file = fopen($path, 'rb');
-        while (! feof($file)) {
-            echo @fread($file, 1024 * 8);
-            ob_flush();
-            flush();
-        }
-        // @codeCoverageIgnoreEnd
+        return Storage::disk($file->disk)->download($path, $fileName);
     }
 }
