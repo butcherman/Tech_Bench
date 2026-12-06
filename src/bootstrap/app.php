@@ -58,6 +58,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        // TODO - Fix and verify this operation...
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
             // Handle 500, 503, 404, & 403 errors with Inertia page
             if (! app()->environment(['local', 'testing']) && in_array($response->getStatusCode(), [500, 503, 404, 403])) {

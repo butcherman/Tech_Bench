@@ -2,30 +2,49 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Exceptions\Auth\InvalidMultiFactorAuthException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\TwoFactorLoginRequest;
+use App\Services\Auth\TwoFactorMethodRegistry;
 use App\Services\Auth\TwoFactorService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
-use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
-use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest;
+use Inertia\Response;
 
 class TwoFactorChallengeController extends Controller
 {
-    public function __construct(protected TwoFactorService $svc) {}
+    public function __construct(
+        protected TwoFactorMethodRegistry $registry,
+        protected TwoFactorService $svc
+    ) {
+        Inertia::share([
+            'welcome-message' => fn () => config('app.welcome_message'),
+            'home-links' => fn () => config('app.home_links'),
+            'allow-oath' => fn () => config('services.azure.allow_login'),
+            'public-link' => fn () => config('tech-tips.allow_public')
+                ? [
+                    'url' => route('publicTips.index'),
+                    'text' => config('tech-tips.public_link_text'),
+                ] : false,
+        ]);
+    }
 
     /**
      * Provide the 2FA Challenge
      */
-    public function challenge(Request $request)
+    public function challenge(Request $request): Response
     {
         $user = $this->svc->getChallengedUser($request);
-        $via = $this->svc->getMfaMethod($user);
-        $this->svc->provideChallenge($user);
+        $method = $user->getMfaMethod();
+        $handler = $this->registry->get($method);
+
+        $handler->provideChallenge($user);
 
         return Inertia::render('Auth/TwoFactorChallenge', [
-            'via' => $via,
+            'via' => $method->value,
             'allow-remember' => config('auth.twoFa.allow_save_device'),
+            'welcome-message' => fn () => config('app.welcome_message'),
+
         ]);
 
     }
@@ -33,19 +52,19 @@ class TwoFactorChallengeController extends Controller
     /**
      * Validate the 2FA Challange response
      */
-    public function verify(TwoFactorLoginRequest $request)
+    public function verify(TwoFactorLoginRequest $request): mixed
     {
-        $user = $request->challengedUser();
-        $valid = $user->validateVerificationCode($request->input('code'));
+        $user = $this->svc->getChallengedUser($request);
+        $method = $user->getMfaMethod();
 
-        if (! $valid) {
-            return back()->withErrors([
-                'code' => 'The provided code is invalid or has expired',
-            ], 'mfa');
-        }
+        throw_if(
+            is_null($method),
+            InvalidMultiFactorAuthException::class,
+            'User '.$user->fullName.' is trying to submit Multifactor Verification without  a method set'
+        );
 
-        Auth::login($user, $request->remember());
+        $handler = $this->registry->get($method);
 
-        return app(TwoFactorLoginResponse::class);
+        return $handler->verifyChallenge($user, $request);
     }
 }

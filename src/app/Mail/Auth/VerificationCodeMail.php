@@ -2,7 +2,7 @@
 
 namespace App\Mail\Auth;
 
-use App\Models\UserVerificationCode;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -22,7 +22,7 @@ class VerificationCodeMail extends Mailable implements ShouldQueue
     /**
      * @codeCoverageIgnore
      */
-    public function __construct(protected UserVerificationCode $userCode) {}
+    public function __construct(protected User $user, protected string $code) {}
 
     /**
      * Get the message envelope.
@@ -42,8 +42,8 @@ class VerificationCodeMail extends Mailable implements ShouldQueue
         return new Content(
             markdown: 'mail.auth.userVerificationCode',
             with: [
-                'user' => $this->userCode->user,
-                'code' => $this->userCode,
+                'user' => $this->user,
+                'code' => $this->code,
             ]
         );
     }

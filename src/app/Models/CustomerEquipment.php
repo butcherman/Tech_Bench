@@ -137,7 +137,11 @@ class CustomerEquipment extends Model
 
     public function EquipmentWorkbook(): HasOne
     {
-        return $this->hasOne(CustomerEquipmentWorkbook::class, 'cust_equip_id', 'cust_equip_id');
+        return $this->hasOne(
+            CustomerEquipmentWorkbook::class,
+            'cust_equip_id',
+            'cust_equip_id'
+        );
     }
 
     /*

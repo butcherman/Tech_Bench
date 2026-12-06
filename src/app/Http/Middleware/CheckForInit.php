@@ -22,6 +22,7 @@ class CheckForInit
         if (config('app.first_time_setup') && $request->user()) {
             // Only the built in admin user can access wizard
             if ($request->user()->user_id !== 1) {
+                // TODO - Build the Exception
                 throw new InvalidUserAccessingSetupException;
             }
 

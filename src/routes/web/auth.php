@@ -2,10 +2,9 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SocialiteController;
-use App\Http\Controllers\Auth\TwoFactorController;
-use App\Http\Controllers\Auth\TwoFactorSetupAuthenticatorController;
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
-use App\Http\Controllers\Auth\TwoFactorSetupEmailController;
+use App\Http\Middleware\TwoFactorSetupPendingMiddleware;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,8 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['guest', 'throttle:50,120'])->group(function () {
     Route::get('/', LoginController::class)->name('home');
-    // Route::post('two-factor-submit', TwoFactorController::class)
-    //     ->name('two-factor.login.email');
+
     /*
     |---------------------------------------------------------------------------
     | Socialite Routes (Azure Login)
@@ -29,13 +27,23 @@ Route::middleware(['guest', 'throttle:50,120'])->group(function () {
     });
 });
 
-// Route::middleware('auth')
-//     ->prefix('two-factor-authentication/setup')
-//     ->name('two-factor.setup.')
-//     ->group(function () {
-//         Route::get('/', TwoFactorSetupController::class)->name('index');
-//         Route::get('email-verification', TwoFactorSetupEmailController::class)
-//             ->name('email');
-//         Route::get('authenticator-app-verification', TwoFactorSetupAuthenticatorController::class)
-//             ->name('authenticator');
-//     });
+Route::post('two-factor-challenge', [TwoFactorChallengeController::class, 'verify'])
+    ->middleware([
+        'guest:'.config('fortify.guard'),
+        'throttle:two-factor',
+    ])
+    ->name('two-factor.login.store');
+
+Route::middleware(TwoFactorSetupPendingMiddleware::class)
+    ->prefix('two-factor-authentication/setup')
+    ->controller(TwoFactorSetupController::class)
+    ->name('two-factor.setup.')
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('{method}', 'create')->name('create');
+        Route::post('{method}', 'store')->name('store');
+    });
+
+Route::middleware('auth.secure')
+    ->delete('{method}/{user}', [TwoFactorSetupController::class, 'destroy'])
+    ->name('two-factor.setup.destroy');

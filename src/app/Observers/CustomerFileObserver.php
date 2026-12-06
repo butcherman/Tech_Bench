@@ -61,7 +61,8 @@ class CustomerFileObserver extends Observer
      */
     public function forceDeleted(CustomerFile $customerFile): void
     {
-        FileDataDeletedEvent::dispatch($customerFile->file_id);
+        // TODO - Add File Deleted Event back??
+        // FileDataDeletedEvent::dispatch($customerFile->file_id);
 
         Log::info(
             'Customer File trashed by '.$this->user,

@@ -117,6 +117,7 @@ class CustomerContact extends Model
     {
         Log::debug('Calling Prune Customer Contacts');
 
+        // TODO - Fix Me?
         if (config('customer.auto_purge')) {
             return static::whereDate('deleted_at', '<=', now()->subDays(90));
         }

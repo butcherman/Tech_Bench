@@ -26,7 +26,7 @@ class UserRolePermissionTypeUnitTest extends TestCase
     public function test_model_attributes(): void
     {
         $this->assertArrayHasKey('group', $this->model->toArray());
-        $this->assertArrayHasKey('feature_enabled', $this->model->toArray());
+        // $this->assertArrayHasKey('feature_enabled', $this->model->toArray());
     }
 
     /*

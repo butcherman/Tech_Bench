@@ -20,7 +20,12 @@ class WorkbookTaskListItem extends Model
     protected $guarded = ['id', 'created_at', 'updated_at'];
 
     /** @var array<int, string> */
-    protected $hidden = ['id', 'list_id', 'CustomerWorkbook', 'WorkbookTaskList'];
+    protected $hidden = [
+        'id',
+        'list_id',
+        'CustomerWorkbook',
+        'WorkbookTaskList',
+    ];
 
     /** @var array<int, string> */
     protected function casts(): array
@@ -52,7 +57,9 @@ class WorkbookTaskListItem extends Model
     public function broadcastOn(string $event): array
     {
         return [
-            new Channel('workbook-task-list.'.$this->WorkbookTaskList->list_index),
+            new Channel(
+                'workbook-task-list.'.$this->WorkbookTaskList->list_index
+            ),
         ];
     }
 

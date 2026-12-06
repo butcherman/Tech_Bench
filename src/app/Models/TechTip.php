@@ -91,7 +91,8 @@ class TechTip extends Model
     public function views(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->TechTipViews ? $this->TechTipViews->views : null,
+            get: fn () => $this->TechTipViews ?
+                $this->TechTipViews->views : null,
         );
     }
 

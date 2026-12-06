@@ -15,7 +15,13 @@ class WorkbookTaskList extends Model
     protected $guarded = ['list_id', 'created_at', 'updated_at'];
 
     /** @var array<int, string> */
-    protected $hidden = ['list_id', 'wb_id', 'CustomerWorkbook', 'public', 'created_at'];
+    protected $hidden = [
+        'list_id',
+        'wb_id',
+        'CustomerWorkbook',
+        'public',
+        'created_at',
+    ];
 
     /** @var array<int, string> */
     protected $with = ['WorkbookTaskListItem'];
@@ -45,11 +51,19 @@ class WorkbookTaskList extends Model
     */
     public function CustomerWorkbook(): BelongsTo
     {
-        return $this->belongsTo(CustomerEquipmentWorkbook::class, 'wb_id', 'wb_id');
+        return $this->belongsTo(
+            CustomerEquipmentWorkbook::class,
+            'wb_id',
+            'wb_id'
+        );
     }
 
     public function WorkbookTaskListItem(): HasMany
     {
-        return $this->hasMany(WorkbookTaskListItem::class, 'list_id', 'list_id');
+        return $this->hasMany(
+            WorkbookTaskListItem::class,
+            'list_id',
+            'list_id'
+        );
     }
 }

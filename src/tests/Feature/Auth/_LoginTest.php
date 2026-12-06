@@ -249,6 +249,8 @@ class _LoginTest extends TestCase
     // Make sure that if the user has a remember device token, it will bypass the 2fa page
     public function test_redirect_with_valid_device_token(): void
     {
+        Event::fake();
+
         config(['auth.twoFa.required' => true]);
         config(['auth.twoFa.allow_save_device' => true]);
         config(['auth.twoFa.methods.authenticator' => false]);
@@ -268,5 +270,7 @@ class _LoginTest extends TestCase
 
         $response->assertStatus(302)
             ->assertRedirect(route('dashboard'));
+
+        Event::assertDispatched(Login::class);
     }
 }

@@ -26,7 +26,7 @@ class BuildUserSettings
         $this->user = $user;
         $userSettings = $user->UserSettings;
 
-        // Verify we do not need to remove any settings user does not have permission for
+        // Verify we do not need to remove settings user does not have permission for
         foreach ($userSettings as $key => $setting) {
             if ($this->shouldSettingBeHidden($setting->UserSettingType)) {
                 $userSettings->forget($key);

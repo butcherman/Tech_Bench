@@ -13,7 +13,8 @@ class UserInitializeObserver extends Observer
     public function created(UserInitialize $userInitialize): void
     {
         Log::info(
-            'New User Initialization link created for '.$userInitialize->username.
+            'New User Initialization link created for '.
+                $userInitialize->username.
                 ' by '.$this->user
         );
     }

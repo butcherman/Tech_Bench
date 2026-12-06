@@ -40,12 +40,12 @@ const onRemoveLink = () => {
             @submit="onSubmitLink"
         >
             <BaseTextInput
-                v-model:value="linkText"
+                v-model="linkText"
                 name="link_text"
                 label="Link Text"
             />
             <BaseTextInput
-                v-model:value="linkUrl"
+                v-model="linkUrl"
                 name="link_dest"
                 label="Link Destination"
             />

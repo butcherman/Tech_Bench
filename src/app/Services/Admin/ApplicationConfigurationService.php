@@ -163,7 +163,10 @@ class ApplicationConfigurationService
      */
     public function updateEmailSettings(Collection $requestData): void
     {
-        $this->saveSettings('mail.from.address', $requestData->get('from_address'));
+        $this->saveSettings(
+            'mail.from.address',
+            $requestData->get('from_address')
+        );
 
         $this->saveSettingsArray(
             $requestData->except('from_address')->toArray(),

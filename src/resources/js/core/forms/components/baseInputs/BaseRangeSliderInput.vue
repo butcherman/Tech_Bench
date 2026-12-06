@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import BaseBadge from "@/core/components/badges/BaseBadge.vue";
 import InputWrapper from "../wrappers/InputWrapper.vue";
 import { computed, useId } from "vue";
 import { useInputHelper } from "../../composables/inputHelper.js";
 import { useVariantHelper } from "@/core/composables/variantHelper.js";
-import BaseBadge from "@/core/components/badges/BaseBadge.vue";
 
 defineSlots<{
     [key: string]: any;

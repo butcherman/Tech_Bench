@@ -36,7 +36,7 @@ const {
     dragging,
     fileQueue,
     rejectedFiles,
-    totalProgress,
+    // totalProgress,
 
     onDragEnter,
     onDragLeave,

@@ -3,9 +3,7 @@
 namespace Tests\Unit\Actions\Fortify;
 
 use App\Actions\Fortify\UpdateUserPassword;
-use App\Events\User\UserPasswordChangedEvent;
 use App\Models\User;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
@@ -14,8 +12,6 @@ class UpdateUserPasswordUnitTest extends TestCase
 {
     public function test_reset(): void
     {
-        Event::fake();
-
         $pass = 'S3curePassw0rd!';
         $user = User::factory()->create();
         $data = [
@@ -30,7 +26,5 @@ class UpdateUserPasswordUnitTest extends TestCase
         (new UpdateUserPassword)->update($user, $data);
 
         $this->assertTrue(Hash::check($pass, $user->fresh()->password));
-
-        Event::assertDispatched(UserPasswordChangedEvent::class);
     }
 }

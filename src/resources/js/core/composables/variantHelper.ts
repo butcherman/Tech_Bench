@@ -24,43 +24,6 @@ export const useVariantHelper = () => {
     };
 
     /**
-     * Get the active color of the variant
-     */
-    // const getActiveVariant = (variant: VariantType): string => {
-    //     return {
-    //         danger: "rose-700",
-    //         dark: "gray-900",
-    //         error: "rose-600",
-    //         help: "violet-700",
-    //         info: "blue-400",
-    //         light: "neutral-400",
-    //         primary: "blue-700",
-    //         secondary: "blue-400",
-    //         success: "emerald-600",
-    //         warning: "amber-600",
-    //     }[variant];
-    // };
-
-    /**
-     * Basic background color per variant
-     */
-    // const getBackgroundClass = (variant: VariantType): string => {
-    //     return {
-    //         danger: "bg-rose-600",
-    //         dark: "bg-gray-900",
-    //         error: "bg-red-500",
-    //         help: "bg-violet-600",
-    //         info: "bg-blue-400",
-    //         light: "bg-neutral-300",
-    //         primary: "bg-blue-500",
-    //         secondary: "bg-blue-300",
-    //         success: "bg-green-500",
-    //         warning: "bg-yellow-400",
-    //         none: "",
-    //     }[variant];
-    // };
-
-    /**
      * Class information for background and text colors based on variant level
      */
     const getVariantClass = (variant: VariantType): string => {
@@ -134,7 +97,6 @@ export const useVariantHelper = () => {
     };
 
     return {
-        // getBackgroundClass,
         getVariantClass,
         getLightVariantClass,
         getActiveVariantClass,

@@ -16,6 +16,8 @@ class AuthenticateUserUnitTest extends TestCase
     */
     public function test_authenticate_with_username(): void
     {
+        config(['tech-tips.allow_public' => true]);
+
         /** @var User */
         $user = User::factory()->create();
 
