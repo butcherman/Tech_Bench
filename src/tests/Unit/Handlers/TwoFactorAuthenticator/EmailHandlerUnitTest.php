@@ -9,7 +9,9 @@ use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Mail\Auth\VerificationCodeMail;
 use App\Models\User;
 use App\Models\UserVerificationCode;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Response;
@@ -240,27 +242,10 @@ class EmailHandlerUnitTest extends TestCase
     | verifyChallenge()
     |---------------------------------------------------------------------------
     */
-    // public function test_verify_challenge(): void
-    // {
-    //     config(['auth.twoFa.enabled' => true]);
-    //     config(['auth.twoFa.methods.email' => true]);
-
-    //     /** @var User $user */
-    //     $user = User::factory()->create();
-    //     $request = new TwoFactorLoginRequest(['code' => 12345]);
-
-    //     $this->mock(TwoFactorAuthenticatedSessionController::class, function (MockInterface $mock) use ($request) {
-    //         $mock->shouldReceive('store')->with($request)->andReturn(app(TwoFactorConfirmedResponse::class));
-    //     });
-
-    //     $testObj = new EmailHandler;
-    //     $res = $testObj->verifyChallenge($user, $request);
-
-    //     $this->assertInstanceOf(TwoFactorConfirmedResponse::class, $res);
-    // }
-
     public function test_verify_challenge(): void
     {
+        Event::fake();
+
         config(['auth.twoFa.enabled' => true]);
         config(['auth.twoFa.methods.email' => true]);
 
@@ -280,6 +265,8 @@ class EmailHandlerUnitTest extends TestCase
         $res = $testObj->verifyChallenge($user, $request);
 
         $this->assertInstanceOf(TwoFactorLoginResponse::class, $res);
+
+        Event::assertDispatched(Login::class);
     }
 
     public function test_verify_challenge_invalid_code(): void

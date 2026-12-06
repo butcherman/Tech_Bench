@@ -8,6 +8,8 @@ use App\Exceptions\Auth\InvalidMultiFactorAuthException;
 use App\Models\User;
 use App\Services\Auth\TwoFactorMethodRegistry;
 use App\Services\Auth\TwoFactorService;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
@@ -355,6 +357,8 @@ class TwoFactorSetupControllerTest extends TestCase
 
     public function test_store_as_guest_return_response(): void
     {
+        Event::fake();
+
         config(['auth.twoFa.enabled' => true]);
         config(['auth.twoFa.methods.email' => true]);
 
@@ -385,6 +389,8 @@ class TwoFactorSetupControllerTest extends TestCase
             ->post(route('two-factor.setup.create', 'authenticator'), $data);
 
         $response->assertStatus(302);
+
+        Event::assertDispatched(Login::class);
     }
 
     /*
