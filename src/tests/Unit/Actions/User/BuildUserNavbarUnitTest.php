@@ -106,7 +106,7 @@ class BuildUserNavbarUnitTest extends TestCase
                 ],
                 [
                     'label' => 'Maintenance',
-                    'route' => '#',
+                    'route' => route('maint.index'),
                     'icon' => 'wrench',
                 ],
                 [
@@ -151,7 +151,7 @@ class BuildUserNavbarUnitTest extends TestCase
                 ],
                 [
                     'label' => 'Maintenance',
-                    'route' => '#',
+                    'route' => route('maint.index'),
                     'icon' => 'wrench',
                 ],
                 [
