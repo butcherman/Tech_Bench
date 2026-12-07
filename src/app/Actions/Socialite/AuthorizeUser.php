@@ -3,6 +3,7 @@
 namespace App\Actions\Socialite;
 
 use App\Exceptions\Auth\UnableToCreateSocialiteUserException;
+use App\Exceptions\Misc\FeatureDisabledException;
 use App\Jobs\User\CreateUserSettingsJob;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -13,6 +14,13 @@ use SocialiteProviders\Azure\User as AzureUser;
 
 class AuthorizeUser
 {
+    public function __construct()
+    {
+        if (! config('services.azure.allow_login')) {
+            throw new FeatureDisabledException('Azure Login');
+        }
+    }
+
     /*
     |---------------------------------------------------------------------------
     | Attempt to authenticate azure user.  If the user does not currently
