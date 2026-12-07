@@ -74,7 +74,7 @@ class BuildUserNavbar
             })->when($this->seeMaintenanceLink($this->user), function ($collection) {
                 $collection->add([
                     'label' => 'Maintenance',
-                    'route' => '#',
+                    'route' => route('maint.index'),
                     'icon' => 'wrench',
                 ]);
             })->when($this->seeReportLink($this->user), function ($collection) {

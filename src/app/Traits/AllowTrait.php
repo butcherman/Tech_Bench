@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Models\User;
 use App\Models\UserRolePermission;
+use App\Models\UserRolePermissionType;
 use Illuminate\Support\Collection;
 
 /*
@@ -24,7 +25,6 @@ trait AllowTrait
                 $q->where('description', $description);
             })
             ->first();
-
         if ($allowed) {
             return (bool) $allowed->allow;
         }
@@ -79,14 +79,14 @@ trait AllowTrait
      */
     public function seeMaintenanceLink(User $user): bool
     {
-        $permList = [
-            'View Logs',
-            'Manage Log Settings',
-            'Run Backups',
-        ];
+        $permList = UserRolePermissionType::whereHas(
+            'UserRolePermissionCategory',
+            function ($query) {
+                $query->where('category', 'Maintenance');
+            })->get();
 
         foreach ($permList as $perm) {
-            if ($this->checkPermission($user, $perm)) {
+            if ($this->checkPermission($user, $perm->description)) {
                 return true;
             }
         }
