@@ -30,7 +30,7 @@ class _GatePolicy
      */
     public function maintenanceLink(User $user): bool
     {
-        return $this->maintenanceLink($user);
+        return $this->seeMaintenanceLink($user);
     }
 
     /**
