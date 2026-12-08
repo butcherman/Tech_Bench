@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Maintenance;
 
 use App\Actions\Maintenance\BuildMaintenanceMenu;
 use App\Http\Controllers\Controller;
+use App\Models\AppSettings;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class MaintenanceIndexController extends Controller
@@ -15,7 +15,7 @@ class MaintenanceIndexController extends Controller
      */
     public function __invoke(Request $request, BuildMaintenanceMenu $svc)
     {
-        Gate::authorize('maintenance-link');
+        $this->authorize('update', AppSettings::class);
 
         return Inertia::render('Maintenance/Index', [
             'menu' => fn () => $svc($request->user()),

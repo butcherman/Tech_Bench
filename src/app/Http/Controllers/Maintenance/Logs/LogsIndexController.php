@@ -6,8 +6,8 @@ use App\Actions\Maintenance\CalculateLogStatistics;
 use App\DTO\Maintenance\LogFilter;
 use App\Exceptions\Maintenance\LogFileMissingException;
 use App\Http\Controllers\Controller;
+use App\Models\AppSettings;
 use App\Services\Maintenance\LogUtilitiesService;
-use App\Traits\AllowTrait;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,8 +15,6 @@ use Inertia\Response;
 
 class LogsIndexController extends Controller
 {
-    use AllowTrait;
-
     public function __construct(
         protected LogUtilitiesService $svc,
         protected CalculateLogStatistics $stats
@@ -27,9 +25,7 @@ class LogsIndexController extends Controller
      */
     public function __invoke(Request $request, ?string $logFile = null): Response
     {
-        if (! $this->checkPermission($request->user(), 'View Logs')) {
-            abort(403);
-        }
+        $this->authorize('update', AppSettings::class);
 
         // If a log file is not selected, show today's log
         if (is_null($logFile)) {

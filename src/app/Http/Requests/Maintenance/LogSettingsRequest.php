@@ -2,13 +2,11 @@
 
 namespace App\Http\Requests\Maintenance;
 
-use App\Traits\AllowTrait;
+use App\Models\AppSettings;
 use Illuminate\Foundation\Http\FormRequest;
 
 class LogSettingsRequest extends FormRequest
 {
-    use AllowTrait;
-
     protected $errorBag = 'form_error';
 
     /**
@@ -16,7 +14,7 @@ class LogSettingsRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->checkPermission($this->user(), 'View Logs');
+        return $this->user()->can('update', AppSettings::class);
     }
 
     /**

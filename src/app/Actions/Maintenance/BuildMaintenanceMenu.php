@@ -31,25 +31,38 @@ class BuildMaintenanceMenu
      */
     protected function loggingMenu(): array
     {
-        $menu = [];
+        // $menu = [];
 
-        if ($this->can('View Logs')) {
-            $menu[] = $this->item(
+        // if ($this->can('View Logs')) {
+        //     $menu[] = $this->item(
+        //         'View Logs',
+        //         'bug',
+        //         'maint.logs.index',
+        //     );
+        // }
+
+        // if ($this->can('Manage Log Settings')) {
+        //     $menu[] = $this->item(
+        //         'Log Settings',
+        //         'wrench',
+        //         'maint.logs.settings.show',
+        //     );
+        // }
+
+        // return $menu;
+
+        return [
+            $this->item(
                 'View Logs',
                 'bug',
                 'maint.logs.index',
-            );
-        }
-
-        if ($this->can('Manage Log Settings')) {
-            $menu[] = $this->item(
+            ),
+            $this->item(
                 'Log Settings',
                 'wrench',
                 'maint.logs.settings.show',
-            );
-        }
-
-        return $menu;
+            ),
+        ];
     }
 
     /**

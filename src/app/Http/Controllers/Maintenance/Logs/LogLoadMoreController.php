@@ -6,14 +6,12 @@ use App\DTO\Maintenance\LogFilter;
 use App\DTO\Maintenance\LogSnapshot;
 use App\Exceptions\Maintenance\LogFileMissingException;
 use App\Http\Controllers\Controller;
+use App\Models\AppSettings;
 use App\Services\Maintenance\LogUtilitiesService;
-use App\Traits\AllowTrait;
 use Illuminate\Http\Request;
 
 class LogLoadMoreController extends Controller
 {
-    use AllowTrait;
-
     public function __construct(protected LogUtilitiesService $svc) {}
 
     /**
@@ -21,9 +19,7 @@ class LogLoadMoreController extends Controller
      */
     public function __invoke(Request $request, string $logFile)
     {
-        if (! $this->checkPermission($request->user(), 'View Logs')) {
-            abort(403);
-        }
+        $this->authorize('update', AppSettings::class);
 
         throw_unless(
             $this->svc->validateLogFile($logFile),

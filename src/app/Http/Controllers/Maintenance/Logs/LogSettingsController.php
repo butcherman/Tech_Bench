@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Maintenance\Logs;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Maintenance\LogSettingsRequest;
+use App\Models\AppSettings;
 use App\Services\Maintenance\LogUtilitiesService;
-use App\Traits\AllowTrait;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -14,8 +14,6 @@ use Inertia\Response;
 
 class LogSettingsController extends Controller
 {
-    use AllowTrait;
-
     public function __construct(protected LogUtilitiesService $svc) {}
 
     /**
@@ -23,9 +21,7 @@ class LogSettingsController extends Controller
      */
     public function show(Request $request): Response
     {
-        if (! $this->checkPermission($request->user(), 'View Logs')) {
-            abort(403);
-        }
+        $this->authorize('update', AppSettings::class);
 
         return Inertia::render(
             'Maintenance/Logs/Settings',

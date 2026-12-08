@@ -7,6 +7,7 @@ import LogViewerStatistics from "./LogViewerStatistics.vue";
 import { dataGet } from "@/core/utilities/axiosWrapper.js";
 import { download } from "@/wayfinder/routes/maint/logs/index.js";
 import { load } from "@/wayfinder/routes/maint/logs/index.js";
+import { show } from "@/wayfinder/routes/maint/logs/settings";
 import { reactive, ref, watch } from "vue";
 
 const props = defineProps<{
@@ -116,6 +117,12 @@ watch(
             </div>
         </template>
         <template #append-title>
+            <BaseBadge
+                icon="cog"
+                class="me-1"
+                :href="show.url()"
+                v-tooltip="'Settings'"
+            />
             <a :href="download.url(logFile)">
                 <BaseBadge
                     class="pointer"
