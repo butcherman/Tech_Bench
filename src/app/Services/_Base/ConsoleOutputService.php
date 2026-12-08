@@ -15,7 +15,7 @@ class ConsoleOutputService extends ConsoleOutput
      */
     public function writeln(string|iterable $messages, int $options = self::OUTPUT_NORMAL): void
     {
-        // event(new AdministrationEvent(preg_replace('/(<[^>]*>)(.*)(<[^>]*>)/', '$2', $messages)));
+        event(new AdministrationEvent(preg_replace('/(<[^>]*>)(.*)(<[^>]*>)/', '$2', $messages)));
         $this->write($messages, true, $options);
     }
 }
