@@ -48,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
         // Tracing Context for logging information
         $this->app->scoped(TraceContext::class, fn () => new TraceContext);
 
-        // $this->app->bind(DatabaseRestoreContract::class, MySqlRestoreProcess::class);
+        $this->app->bind(DatabaseRestoreContract::class, MySqlRestoreProcess::class);
 
         // Get Mailable Facade
         // $this->app->bind('GetMailable', GetMailableUsers::class);

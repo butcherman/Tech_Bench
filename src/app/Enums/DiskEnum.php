@@ -4,12 +4,11 @@ namespace App\Enums;
 
 /*
 |---------------------------------------------------------------------------
-| Disk Enum is a list of possible File Storage Disks configured in
+| DiskEnum is a list of possible File Storage Disks configured in
 | config.filesystems.disks
 |---------------------------------------------------------------------------
 */
-
-enum StorageDisks: string
+enum DiskEnum: string
 {
     case local = 'local';
     case customers = 'customers';

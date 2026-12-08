@@ -55,30 +55,30 @@ Route::middleware('auth.secure')->prefix('maintenance')->name('maint.')->group(f
      | /maintenance/backups
      |---------------------------------------------------------------------------
      */
-    // Route::prefix('backups')->name('backups.')->group(function () {
-    //     Route::get('all', ShowAllBackupsController::class)
-    //         ->name('show-all')
-    //         ->breadcrumb('All Backup Files', 'maint.backups.index');
-    //     Route::put('settings', BackupSettingsController::class)->name('update');
-    //     Route::controller(UploadBackupController::class)
-    //         ->prefix('upload')
-    //         ->name('upload.')
-    //         ->group(function () {
-    //             Route::get('/', 'create')
-    //                 ->name('create')
-    //                 ->breadcrumb('Upload Backup File', 'maint.backups.index');
-    //             Route::post('/', 'store')->name('store');
-    //         });
-    //     Route::get('download/{backupName:backup_name}', DownloadBackupController::class)
-    //         ->name('download');
-    //     Route::get('run-backup', RunBackupController::class)->name('run-backup');
-    //     Route::delete('delete-backup/{backupName:backup_name}', DeleteBackupController::class)
-    //         ->name('delete');
-    //     Route::put('restore', RestoreBackupController::class)->name('restore');
-    //     Route::get('/', BackupIndexController::class)
-    //         ->name('index')
-    //         ->breadcrumb('Backups', 'admin.index');
-    // });
+    Route::prefix('backups')->name('backups.')->group(function () {
+        Route::get('all', ShowAllBackupsController::class)
+            ->name('show-all')
+            ->breadcrumb('All Backup Files', 'maint.backups.index');
+        Route::put('settings', BackupSettingsController::class)->name('update');
+        Route::controller(UploadBackupController::class)
+            ->prefix('upload')
+            ->name('upload.')
+            ->group(function () {
+                Route::get('/', 'create')
+                    ->name('create')
+                    ->breadcrumb('Upload Backup File', 'maint.backups.index');
+                Route::post('/', 'store')->name('store');
+            });
+        Route::get('download/{backupName:backup_name}', DownloadBackupController::class)
+            ->name('download');
+        Route::get('run-backup', RunBackupController::class)->name('run-backup');
+        Route::delete('delete-backup/{backupName:backup_name}', DeleteBackupController::class)
+            ->name('delete');
+        Route::put('restore', RestoreBackupController::class)->name('restore');
+        Route::get('/', BackupIndexController::class)
+            ->name('index')
+            ->breadcrumb('Backups', 'maint.index');
+    });
 
     /*
     |---------------------------------------------------------------------------

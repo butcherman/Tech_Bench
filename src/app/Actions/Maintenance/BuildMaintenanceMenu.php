@@ -23,6 +23,7 @@ class BuildMaintenanceMenu
 
         return array_filter([
             'Logging' => $this->loggingMenu(),
+            'Backups' => $this->backupMenu(),
         ]);
     }
 
@@ -31,26 +32,6 @@ class BuildMaintenanceMenu
      */
     protected function loggingMenu(): array
     {
-        // $menu = [];
-
-        // if ($this->can('View Logs')) {
-        //     $menu[] = $this->item(
-        //         'View Logs',
-        //         'bug',
-        //         'maint.logs.index',
-        //     );
-        // }
-
-        // if ($this->can('Manage Log Settings')) {
-        //     $menu[] = $this->item(
-        //         'Log Settings',
-        //         'wrench',
-        //         'maint.logs.settings.show',
-        //     );
-        // }
-
-        // return $menu;
-
         return [
             $this->item(
                 'View Logs',
@@ -61,6 +42,20 @@ class BuildMaintenanceMenu
                 'Log Settings',
                 'wrench',
                 'maint.logs.settings.show',
+            ),
+        ];
+    }
+
+    /**
+     * System Backups
+     */
+    protected function backupMenu(): array
+    {
+        return [
+            $this->item(
+                'Backups',
+                'fa-hdd',
+                'maint.backups.index'
             ),
         ];
     }
