@@ -23,7 +23,7 @@ class BuildMaintenanceMenu
 
         return array_filter([
             'Logging' => $this->loggingMenu(),
-            'Backups' => $this->backupMenu(),
+            'System' => $this->systemMenu(),
         ]);
     }
 
@@ -49,7 +49,7 @@ class BuildMaintenanceMenu
     /**
      * System Backups
      */
-    protected function backupMenu(): array
+    protected function systemMenu(): array
     {
         return [
             $this->item(

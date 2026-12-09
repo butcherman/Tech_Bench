@@ -45,6 +45,14 @@ class BuildMaintenanceMenuUnitTest extends TestCase
                     'route' => route('maint.logs.settings.show'),
                 ],
             ],
+            'System' => [
+                [
+
+                    'label' => 'Backups',
+                    'icon' => 'fa-hdd',
+                    'route' => route('maint.backups.index'),
+                ],
+            ],
         ];
     }
 }
