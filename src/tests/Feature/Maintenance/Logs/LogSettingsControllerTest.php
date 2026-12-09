@@ -6,7 +6,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-class LogSettingsTest extends TestCase
+class LogSettingsControllerTest extends TestCase
 {
     /*
     |---------------------------------------------------------------------------

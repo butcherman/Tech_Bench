@@ -12,7 +12,7 @@ use Mockery;
 use Mockery\Mock;
 use Tests\TestCase;
 
-class LogsIndexTest extends TestCase
+class LogsIndexControllerTest extends TestCase
 {
     /** @var LogUtilitiesService&Mock */
     protected LogUtilitiesService $svc;

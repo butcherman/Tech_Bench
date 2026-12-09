@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-class DownloadLogTest extends TestCase
+class DownloadLogControllerTest extends TestCase
 {
     /*
     |---------------------------------------------------------------------------

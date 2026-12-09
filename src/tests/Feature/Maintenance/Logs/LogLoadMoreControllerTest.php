@@ -9,7 +9,7 @@ use App\Services\Maintenance\LogUtilitiesService;
 use Illuminate\Support\Facades\Exceptions;
 use Tests\TestCase;
 
-class LogLoadMoreTest extends TestCase
+class LogLoadMoreControllerTest extends TestCase
 {
     /*
     |---------------------------------------------------------------------------

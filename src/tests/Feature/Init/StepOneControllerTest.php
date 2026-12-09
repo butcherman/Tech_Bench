@@ -6,7 +6,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-class StepTwoTest extends TestCase
+class StepOneControllerTest extends TestCase
 {
     /*
     |---------------------------------------------------------------------------
@@ -18,7 +18,7 @@ class StepTwoTest extends TestCase
         config(['app.first_time_setup' => true]);
         config(['app.env' => 'local']);
 
-        $response = $this->get(route('init.step-2'));
+        $response = $this->get(route('init.step-1'));
 
         $response->assertStatus(302)
             ->assertRedirect(route('login'));
@@ -34,14 +34,15 @@ class StepTwoTest extends TestCase
         $user = User::find(1);
 
         $response = $this->actingAs($user)
-            ->get(route('init.step-2'));
+            ->get(route('init.step-1'));
 
         $response->assertSuccessful()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Init/StepTwo')
+                    ->component('Init/StepOne')
                     ->has('step')
                     ->has('settings')
+                    ->has('timezone-list')
             );
     }
 
@@ -54,25 +55,25 @@ class StepTwoTest extends TestCase
         $user = User::find(1);
 
         $response = $this->actingAs($user)
-            ->withSession(['setup' => [
-                'email-settings' => [
-                    'from_address' => 'new@email.org',
-                    'username' => 'testName',
-                    'password' => 'blahBlah',
-                    'host' => 'randomHost.com',
-                    'port' => 25,
-                    'encryption' => 'none',
-                    'require_aut' => true,
+            ->withSession([
+                'setup' => [
+                    'application-settings' => [
+                        'url' => 'https://someUrl.noSite',
+                        'timezone' => 'UTC',
+                        'max_filesize' => 123456,
+                        'company_name' => 'Bobs Fancy Cats',
+                    ],
                 ],
-            ]])
-            ->get(route('init.step-2'));
+            ])
+            ->get(route('init.step-1'));
 
         $response->assertSuccessful()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Init/StepTwo')
+                    ->component('Init/StepOne')
                     ->has('step')
                     ->has('settings')
+                    ->has('timezone-list')
             );
     }
 }

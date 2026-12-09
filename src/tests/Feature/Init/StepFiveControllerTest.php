@@ -6,7 +6,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-class StepOneTest extends TestCase
+class StepFiveControllerTest extends TestCase
 {
     /*
     |---------------------------------------------------------------------------
@@ -18,7 +18,7 @@ class StepOneTest extends TestCase
         config(['app.first_time_setup' => true]);
         config(['app.env' => 'local']);
 
-        $response = $this->get(route('init.step-1'));
+        $response = $this->get(route('init.step-5'));
 
         $response->assertStatus(302)
             ->assertRedirect(route('login'));
@@ -34,46 +34,41 @@ class StepOneTest extends TestCase
         $user = User::find(1);
 
         $response = $this->actingAs($user)
-            ->get(route('init.step-1'));
-
-        $response->assertSuccessful()
-            ->assertInertia(
-                fn (Assert $page) => $page
-                    ->component('Init/StepOne')
-                    ->has('step')
-                    ->has('settings')
-                    ->has('timezone-list')
-            );
-    }
-
-    public function test_invoke_with_session_data(): void
-    {
-        config(['app.first_time_setup' => true]);
-        config(['app.env' => 'local']);
-
-        /** @var User $user */
-        $user = User::find(1);
-
-        $response = $this->actingAs($user)
             ->withSession([
                 'setup' => [
-                    'application-settings' => [
+                    'basic-settings' => [
                         'url' => 'https://someUrl.noSite',
                         'timezone' => 'UTC',
                         'max_filesize' => 123456,
                         'company_name' => 'Bobs Fancy Cats',
                     ],
+                    'email-settings' => [
+                        'from_address' => 'new@email.org',
+                        'username' => 'testName',
+                        'password' => 'blahBlah',
+                        'host' => 'randomHost.com',
+                        'port' => 25,
+                        'encryption' => 'none',
+                        'require_auth' => true,
+                    ],
+                    'user-settings' => [
+                        'expire' => '60',
+                        'min_length' => '12',
+                        'contains_uppercase' => 'false',
+                        'contains_lowercase' => 'false',
+                        'contains_number' => 'false',
+                        'contains_special' => 'false',
+                        'disable_compromised' => 'false',
+                    ],
+                    'admin' => User::factory()->make(),
                 ],
             ])
-            ->get(route('init.step-1'));
+            ->get(route('init.step-5'));
 
         $response->assertSuccessful()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Init/StepOne')
-                    ->has('step')
-                    ->has('settings')
-                    ->has('timezone-list')
+                    ->component('Init/StepFive')
             );
     }
 }

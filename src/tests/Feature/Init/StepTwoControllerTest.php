@@ -6,7 +6,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-class StepThreeTest extends TestCase
+class StepTwoControllerTest extends TestCase
 {
     /*
     |---------------------------------------------------------------------------
@@ -18,7 +18,7 @@ class StepThreeTest extends TestCase
         config(['app.first_time_setup' => true]);
         config(['app.env' => 'local']);
 
-        $response = $this->get(route('init.step-3'));
+        $response = $this->get(route('init.step-2'));
 
         $response->assertStatus(302)
             ->assertRedirect(route('login'));
@@ -34,14 +34,14 @@ class StepThreeTest extends TestCase
         $user = User::find(1);
 
         $response = $this->actingAs($user)
-            ->get(route('init.step-3'));
+            ->get(route('init.step-2'));
 
         $response->assertSuccessful()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Init/StepThree')
+                    ->component('Init/StepTwo')
                     ->has('step')
-                    ->has('policy')
+                    ->has('settings')
             );
     }
 
@@ -55,24 +55,24 @@ class StepThreeTest extends TestCase
 
         $response = $this->actingAs($user)
             ->withSession(['setup' => [
-                'user-settings' => [
-                    'expire' => '60',
-                    'min_length' => '12',
-                    'contains_uppercase' => 'false',
-                    'contains_lowercase' => 'false',
-                    'contains_number' => 'false',
-                    'contains_special' => 'false',
-                    'disable_compromised' => 'false',
+                'email-settings' => [
+                    'from_address' => 'new@email.org',
+                    'username' => 'testName',
+                    'password' => 'blahBlah',
+                    'host' => 'randomHost.com',
+                    'port' => 25,
+                    'encryption' => 'none',
+                    'require_aut' => true,
                 ],
             ]])
-            ->get(route('init.step-3'));
+            ->get(route('init.step-2'));
 
         $response->assertSuccessful()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Init/StepThree')
+                    ->component('Init/StepTwo')
                     ->has('step')
-                    ->has('policy')
+                    ->has('settings')
             );
     }
 }

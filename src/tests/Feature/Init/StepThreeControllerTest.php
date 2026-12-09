@@ -6,7 +6,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-class StepFourTest extends TestCase
+class StepThreeControllerTest extends TestCase
 {
     /*
     |---------------------------------------------------------------------------
@@ -18,7 +18,7 @@ class StepFourTest extends TestCase
         config(['app.first_time_setup' => true]);
         config(['app.env' => 'local']);
 
-        $response = $this->get(route('init.step-4'));
+        $response = $this->get(route('init.step-3'));
 
         $response->assertStatus(302)
             ->assertRedirect(route('login'));
@@ -34,17 +34,14 @@ class StepFourTest extends TestCase
         $user = User::find(1);
 
         $response = $this->actingAs($user)
-            ->get(route('init.step-4'));
+            ->get(route('init.step-3'));
 
         $response->assertSuccessful()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Init/StepFour')
+                    ->component('Init/StepThree')
                     ->has('step')
-                    ->has('rules')
-                    ->has('roles')
-                    ->has('user')
-                    ->has('has-pass')
+                    ->has('policy')
             );
     }
 
@@ -57,17 +54,25 @@ class StepFourTest extends TestCase
         $user = User::find(1);
 
         $response = $this->actingAs($user)
-            ->withSession([
-                'setup' => [
-                    'administrator-account' => User::factory()->make(),
+            ->withSession(['setup' => [
+                'user-settings' => [
+                    'expire' => '60',
+                    'min_length' => '12',
+                    'contains_uppercase' => 'false',
+                    'contains_lowercase' => 'false',
+                    'contains_number' => 'false',
+                    'contains_special' => 'false',
+                    'disable_compromised' => 'false',
                 ],
-            ])
-            ->get(route('init.step-4'));
+            ]])
+            ->get(route('init.step-3'));
 
         $response->assertSuccessful()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Init/StepFour')
+                    ->component('Init/StepThree')
+                    ->has('step')
+                    ->has('policy')
             );
     }
 }

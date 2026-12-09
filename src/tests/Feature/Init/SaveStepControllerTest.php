@@ -5,7 +5,7 @@ namespace Tests\Feature\Init;
 use App\Models\User;
 use Tests\TestCase;
 
-class SaveStepTest extends TestCase
+class SaveStepControllerTest extends TestCase
 {
     /*
     |---------------------------------------------------------------------------
