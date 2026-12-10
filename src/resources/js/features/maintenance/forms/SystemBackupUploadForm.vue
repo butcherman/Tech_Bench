@@ -3,11 +3,21 @@ import BaseFileUploadInput from "@/core/forms/components/baseInputs/BaseFileUplo
 import BaseVueForm from "@/core/forms/components/BaseVueForm.vue";
 import { router } from "@inertiajs/vue3";
 import { store } from "@/wayfinder/routes/maint/backups/upload";
+import { store as restore } from "@/wayfinder/routes/init/restore";
 import { useTemplateRef } from "vue";
+
+const emit = defineEmits<{
+    succes: [];
+}>();
+
+const props = defineProps<{
+    init?: boolean;
+}>();
 
 const dropzone = useTemplateRef<typeof BaseFileUploadInput>("dropzone-input");
 
 const processFileQueue = () => {
+    console.log(props.init);
     console.log("process");
     dropzone.value?.processQueue();
 };
@@ -19,9 +29,18 @@ const onQueueCompleted = (fileList: string[]) => {
         upload_id: fileList[0],
     };
 
-    router.post(store.url(), formData, {
-        onSuccess: () => dropzone.value?.resetInput(),
-    });
+    if (props.init) {
+        router.post(restore.url(), formData, {
+            onSuccess: () => {
+                emit("succes");
+                dropzone.value?.resetInput();
+            },
+        });
+    } else {
+        router.post(store.url(), formData, {
+            onSuccess: () => dropzone.value?.resetInput(),
+        });
+    }
 };
 </script>
 

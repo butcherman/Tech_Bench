@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseButton from "@/core/components/buttons/BaseButton.vue";
 import InitLayout from "@/layouts/InitLayout.vue";
+import { create } from "@/wayfinder/routes/init/restore";
 import { onMounted } from "vue";
 import { useSetupState } from "@/features/init/state/setupState";
 
@@ -27,6 +28,11 @@ export default { layout: InitLayout };
             variant="info"
             @click="onStepSuccess"
         />
-        <!-- <BaseButton class="w-3/4" text="Recover From Backup" /> -->
+        <BaseButton
+            :href="create.url()"
+            class="w-3/4"
+            text="Recover From Backup"
+            variant="help"
+        />
     </div>
 </template>

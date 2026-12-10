@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import AuthLayout from "@/layouts/AuthLayout.vue";
 import BaseButton from "@/core/components/buttons/BaseButton.vue";
-import Card from "@/core/components/Card.vue";
+import BlankLayout from "@/layouts/BlankLayout.vue";
 import { useEcho } from "@laravel/echo-vue";
 import { ref } from "vue";
 import { router } from "@inertiajs/vue3";
@@ -32,17 +31,23 @@ const goHome = () => {
 </script>
 
 <script lang="ts">
-export default { layout: AuthLayout };
+export default { layout: BlankLayout };
 </script>
 <template>
-    <div class="h-screen flex flex-col justify-center items-center gap-3">
-        <Card size="md" class="h-100 overflow-auto bg-black! text-white">
+    <div class="flex flex-col justify-center items-center w-full h-full gap-4">
+        <div
+            class="h-100 w-full overflow-auto bg-black! text-white rounded-lg p-2"
+        >
             <template v-for="msg in messages">
                 <pre>{{ msg }}</pre>
             </template>
-        </Card>
-        <Card v-if="isFinished" size="sm">
-            <BaseButton text="Login Again" class="w-full" @click="goHome" />
-        </Card>
+        </div>
+        <BaseButton
+            v-if="isFinished"
+            class="w-full"
+            text="Login Again"
+            variant="info"
+            @click="goHome"
+        />
     </div>
 </template>
