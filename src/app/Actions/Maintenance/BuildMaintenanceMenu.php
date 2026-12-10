@@ -59,12 +59,4 @@ class BuildMaintenanceMenu
             ),
         ];
     }
-
-    /**
-     * Determine whether the current user has a permission.
-     */
-    protected function can(string $permission): bool
-    {
-        return $this->checkPermission($this->user, $permission);
-    }
 }

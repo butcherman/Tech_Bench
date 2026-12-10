@@ -70,8 +70,8 @@ class UserPolicy
     /**
      * Determine whether the user can permanently delete the model.
      */
-    public function forceDelete(User $user, User $model): bool
-    {
-        return false;
-    }
+    // public function forceDelete(User $user, User $model): bool
+    // {
+    //     return false;
+    // }
 }
