@@ -84,12 +84,10 @@ const deleteBackup = () => {
 };
 
 const restoreBackup = () => {
-    console.log("restore");
     verifyModal(
         "All existing data will be replace with the data in this backup.  Only continue if you are sure you want to replace all data",
         "DANGER!!!",
     ).then((res) => {
-        console.log(res);
         if (res) {
             router.put(restore.url(), {
                 selected: activeBackup.value?.backup_name,

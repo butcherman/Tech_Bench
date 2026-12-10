@@ -16,8 +16,6 @@ useEcho(
     "administration-channel",
     ".AdministrationEvent",
     (e: AdministrativeMessage) => {
-        console.log(e);
-
         if (e.msg === "Backup completed!") {
             backupIsRunning.value = false;
             router.reload();

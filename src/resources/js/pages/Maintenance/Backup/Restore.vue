@@ -15,8 +15,6 @@ useEcho(
     "administration-channel",
     ".AdministrationEvent",
     (e: AdministrativeMessage) => {
-        console.log(e);
-
         messages.value.push(e.msg);
 
         if (e.msg === "Backup Restored Successfully") {

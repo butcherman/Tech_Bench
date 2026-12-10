@@ -34,8 +34,6 @@ const onDeleteDevice = (device: UserDevice) => {
             preserveScroll: true,
         },
     );
-
-    console.log("delete");
 };
 </script>
 

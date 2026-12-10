@@ -43,7 +43,6 @@ const onResetMfa = () => {
 const showRecoveryModal = ref<boolean>(false);
 const recoveryCodeList = ref<string[]>([]);
 const onShowRecoveryCodes = async () => {
-    console.log("show codes");
     let code = await dataGet<string[]>(recoveryCodes.url());
 
     if (code) {

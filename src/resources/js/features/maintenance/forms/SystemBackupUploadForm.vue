@@ -17,14 +17,10 @@ const props = defineProps<{
 const dropzone = useTemplateRef<typeof BaseFileUploadInput>("dropzone-input");
 
 const processFileQueue = () => {
-    console.log(props.init);
-    console.log("process");
     dropzone.value?.processQueue();
 };
 
 const onQueueCompleted = (fileList: string[]) => {
-    console.log(fileList);
-
     const formData = {
         upload_id: fileList[0],
     };

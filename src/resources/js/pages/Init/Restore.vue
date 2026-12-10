@@ -23,7 +23,6 @@ const getBackup = async () => {
     if (res) {
         uploadName.value = res.backup_name;
         uploadComplete.value = true;
-        console.log(res.backup_name);
     }
 };
 

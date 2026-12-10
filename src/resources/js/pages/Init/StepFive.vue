@@ -28,8 +28,6 @@ const props = defineProps<{
     };
     admin: User;
 }>();
-
-console.log(stepList.value);
 </script>
 
 <script lang="ts">

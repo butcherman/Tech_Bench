@@ -10,7 +10,6 @@ const props = defineProps<{
 const { remove, push, fields } = useFieldArray(props.name);
 
 const onRemove = (index: number): void => {
-    console.log("remove", index);
     remove(index);
 };
 </script>
