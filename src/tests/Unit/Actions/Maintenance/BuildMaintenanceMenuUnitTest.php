@@ -47,6 +47,11 @@ class BuildMaintenanceMenuUnitTest extends TestCase
             ],
             'System' => [
                 [
+                    'label' => 'System Status',
+                    'icon' => 'temperature-three-quarters',
+                    'route' => route('maint.status.index'),
+                ],
+                [
 
                     'label' => 'Backups',
                     'icon' => 'fa-hdd',
