@@ -53,6 +53,11 @@ class BuildMaintenanceMenu
     {
         return [
             $this->item(
+                'System Status',
+                'temperature-three-quarters',
+                'maint.status.index'
+            ),
+            $this->item(
                 'Backups',
                 'fa-hdd',
                 'maint.backups.index'

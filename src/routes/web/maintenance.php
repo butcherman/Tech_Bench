@@ -85,13 +85,13 @@ Route::middleware('auth.secure')->prefix('maintenance')->name('maint.')->group(f
     | System Status Controllers
     |---------------------------------------------------------------------------
     */
-    // Route::prefix('status')->name('status.')->group(function () {
-    //     Route::get('/', StatusIndexController::class)
-    //         ->name('index')
-    //         ->breadcrumb('System Status', 'admin.index');
-    //     Route::post('/{container}/restart', RebootContainerController::class)
-    //         ->name('reboot');
-    // });
+    Route::prefix('status')->name('status.')->group(function () {
+        Route::get('/', StatusIndexController::class)
+            ->name('index')
+            ->breadcrumb('System Status', 'maint.index');
+        Route::post('/{container}/restart', RebootContainerController::class)
+            ->name('reboot');
+    });
 
     /*
     |---------------------------------------------------------------------------
