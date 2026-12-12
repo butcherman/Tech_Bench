@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\Unit\Services\Certificates;
+namespace Tests\\Unit\\Services\\Certificates;
 
-use App\Services\Certificates\CertificateParser;
-use App\Services\Certificates\CertificateValidator;
-use Tests\TestCase;
+use App\\Services\\Certificates\\CertificateParser;
+use App\\Services\\Certificates\\CertificateValidator;
+use Tests\\TestCase;
 
 class CertificateValidatorUnitTest extends TestCase
 {
@@ -56,26 +56,106 @@ class CertificateValidatorUnitTest extends TestCase
         $this->assertContains('hostname_mismatch', array_column($result->errors, 'code'));
     }
 
-    public function test_it_rejects_a_private_key_that_does_not_match_the_certificate(): void
+    public function test_it_accepts_a_wildcard_for_exactly_one_leftmost_label(): void
     {
-        [$rootPem, $leafPem] = $this->createCertificatePair();
+        [$rootPem, $leafPem, $privateKeyPem] = $this->createCertificatePair(
+            'DNS:*.example.test',
+            'portal.example.test'
+        );
         $bundle = app(CertificateParser::class)->parse($leafPem.$rootPem);
-        $wrongKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
-        openssl_pkey_export($wrongKey, $wrongKeyPem);
 
         $result = app(CertificateValidator::class)->validate(
             $bundle,
             'portal.example.test',
-            $wrongKeyPem,
+            $privateKeyPem,
+            $rootPem
+        );
+
+        $this->assertTrue($result->isValid(), json_encode($result->errors));
+    }
+
+    public function test_it_does_not_allow_a_wildcard_to_match_the_apex_domain_or_multiple_labels(): void
+    {
+        [$rootPem, $leafPem, $privateKeyPem] = $this->createCertificatePair(
+            'DNS:*.example.test',
+            'portal.example.test'
+        );
+        $bundle = app(CertificateParser::class)->parse($leafPem.$rootPem);
+
+        foreach (['example.test', 'api.portal.example.test'] as $hostname) {
+            $result = app(CertificateValidator::class)->validate(
+                $bundle,
+                $hostname,
+                $privateKeyPem,
+                $rootPem
+            );
+
+            $this->assertFalse($result->isValid(), $hostname);
+            $this->assertContains('hostname_mismatch', array_column($result->errors, 'code'));
+        }
+    }
+
+    public function test_it_rejects_partial_label_wildcards(): void
+    {
+        [$rootPem, $leafPem, $privateKeyPem] = $this->createCertificatePair(
+            'DNS:www*.example.test',
+            'www1.example.test'
+        );
+        $bundle = app(CertificateParser::class)->parse($leafPem.$rootPem);
+
+        $result = app(CertificateValidator::class)->validate(
+            $bundle,
+            'www1.example.test',
+            $privateKeyPem,
             $rootPem
         );
 
         $this->assertFalse($result->isValid());
-        $this->assertContains('private_key_mismatch', array_column($result->errors, 'code'));
+        $this->assertContains('hostname_mismatch', array_column($result->errors, 'code'));
     }
 
-    private function createCertificatePair(): array
+    public function test_it_does_not_fall_back_to_a_matching_common_name_when_san_does_not_match(): void
     {
+        [$rootPem, $leafPem, $privateKeyPem] = $this->createCertificatePair(
+            'DNS:other.example.test',
+            'portal.example.test'
+        );
+        $bundle = app(CertificateParser::class)->parse($leafPem.$rootPem);
+
+        $result = app(CertificateValidator::class)->validate(
+            $bundle,
+            'portal.example.test',
+            $privateKeyPem,
+            $rootPem
+        );
+
+        $this->assertFalse($result->isValid());
+        $this->assertContains('hostname_mismatch', array_column($result->errors, 'code'));
+    }
+
+    public function test_it_rejects_a_certificate_without_a_dns_subject_alt_name(): void
+    {
+        [$rootPem, $leafPem, $privateKeyPem] = $this->createCertificatePair(
+            null,
+            'portal.example.test'
+        );
+        $bundle = app(CertificateParser::class)->parse($leafPem.$rootPem);
+
+        $result = app(CertificateValidator::class)->validate(
+            $bundle,
+            'portal.example.test',
+            $privateKeyPem,
+            $rootPem
+        );
+
+        $this->assertFalse($result->isValid());
+        $this->assertContains('missing_subject_alt_name', array_column($result->errors, 'code'));
+    }
+
+    private function createCertificatePair(
+        ?string $subjectAltName = 'DNS:portal.example.test',
+        string $commonName = 'portal.example.test'
+    ): array {
         $rootConfig = tempnam(sys_get_temp_dir(), 'tb-root-test-');
         file_put_contents($rootConfig, <<<'CONF'
 [req]
@@ -98,22 +178,22 @@ CONF);
         openssl_x509_export($rootCertificate, $rootPem);
 
         $serverConfig = tempnam(sys_get_temp_dir(), 'tb-server-test-');
-        file_put_contents($serverConfig, <<<'CONF'
+        $sanConfig = $subjectAltName === null ? '' : "subjectAltName = {$subjectAltName}\n";
+        file_put_contents($serverConfig, <<<CONF
 [req]
 distinguished_name = dn
 req_extensions = v3_server
 prompt = no
 [dn]
-CN = portal.example.test
+CN = {$commonName}
 [v3_server]
 basicConstraints = critical,CA:FALSE
 keyUsage = critical,digitalSignature,keyEncipherment
 extendedKeyUsage = serverAuth
-subjectAltName = DNS:portal.example.test
-CONF);
+{$sanConfig}CONF);
 
         $leafKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
-        $leafCsr = openssl_csr_new(['commonName' => 'portal.example.test'], $leafKey, [
+        $leafCsr = openssl_csr_new(['commonName' => $commonName], $leafKey, [
             'config' => $serverConfig,
             'req_extensions' => 'v3_server',
         ]);

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Certificates;
+namespace App\\Services\\Certificates;
 
 use DateTimeImmutable;
 use OpenSSLCertificate;
@@ -47,13 +47,14 @@ class CertificateValidator
             ];
         }
 
-        $hostnameFlags = X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS;
+        $sanExtension = $details['extensions']['subjectAltName'] ?? null;
 
-        if (defined('X509_CHECK_FLAG_NEVER_CHECK_SUBJECT')) {
-            $hostnameFlags |= X509_CHECK_FLAG_NEVER_CHECK_SUBJECT;
-        }
-
-        if (! openssl_x509_check_host($certificate, $hostname, $hostnameFlags)) {
+        if (! is_string($sanExtension) || ! preg_match('/(?:^|,\\s*)DNS:[^,\\s]+/i', $sanExtension)) {
+            $errors[] = [
+                'code' => 'missing_subject_alt_name',
+                'message' => 'The certificate must contain at least one DNS Subject Alternative Name.',
+            ];
+        } elseif (! $this->matchesHostname($hostname, $sanExtension)) {
             $errors[] = [
                 'code' => 'hostname_mismatch',
                 'message' => 'The certificate Subject Alternative Names do not cover the configured hostname.',
@@ -131,6 +132,73 @@ class CertificateValidator
         );
     }
 
+    /**
+     * Match a DNS hostname against DNS Subject Alternative Names.
+     *
+     * Wildcards are accepted only as the complete left-most label and match
+     * exactly one hostname label. Common Name fallback is intentionally absent.
+     */
+    private function matchesHostname(string $hostname, string $sanExtension): bool
+    {
+        $hostname = strtolower($this->withoutTrailingDot($hostname));
+
+        if (! $this->isValidDnsName($hostname)) {
+            return false;
+        }
+
+        preg_match_all('/(?:^|,\\s*)DNS:([^,\\s]+)/i', $sanExtension, $matches);
+
+        foreach ($matches[1] ?? [] as $san) {
+            $san = strtolower($this->withoutTrailingDot($san));
+
+            if (str_starts_with($san, '*.')) {
+                $suffix = substr($san, 2);
+
+                // Require a valid multi-label suffix; the wildcard covers one label only.
+                if (! $this->isValidDnsName($suffix) || ! str_contains($suffix, '.')) {
+                    continue;
+                }
+
+                $pattern = '/\\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.'.preg_quote($suffix, '/').'\\z/i';
+
+                if (preg_match($pattern, $hostname) === 1) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if ($this->isValidDnsName($san) && $hostname === $san) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function withoutTrailingDot(string $hostname): string
+    {
+        return str_ends_with($hostname, '.') ? substr($hostname, 0, -1) : $hostname;
+    }
+
+    private function isValidDnsName(string $hostname): bool
+    {
+        if ($hostname === '' || strlen($hostname) > 253) {
+            return false;
+        }
+
+        foreach (explode('.', $hostname) as $label) {
+            if (
+                strlen($label) > 63
+                || preg_match('/\\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\z/i', $label) !== 1
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function verifyChain(
         OpenSSLCertificate $leaf,
         array $chain,
@@ -159,7 +227,7 @@ class CertificateValidator
                         ];
                     }
 
-                    $chainPem .= $exported."\n";
+                    $chainPem .= $exported."\\n";
                 }
 
                 if (file_put_contents($untrustedPath, $chainPem) === false) {
@@ -213,7 +281,7 @@ class CertificateValidator
         $sanExtension = $details['extensions']['subjectAltName'] ?? '';
 
         if (is_string($sanExtension)) {
-            preg_match_all('/DNS:([^,\s]+)/', $sanExtension, $matches);
+            preg_match_all('/DNS:([^,\\s]+)/', $sanExtension, $matches);
             $sans = array_values(array_unique($matches[1] ?? []));
         }
 
