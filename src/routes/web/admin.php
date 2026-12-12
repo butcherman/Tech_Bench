@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('auth.secure')->prefix('administration')->name('admin.')->group(function () {
-    Route::get('/', AdminIndexController::class)
+    Route::post('certificates/{certificate}/deploy', DeployCertificateController::class)\n        ->name('certificates.deploy');\n\n    Route::get('/', AdminIndexController::class)
         ->name('index')
         ->breadcrumb('Administration');
 

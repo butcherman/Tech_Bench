@@ -36,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // CacheFacade
+        Gate::policy(Certificate::class, CertificatePolicy::class);\n\n        // CacheFacade
         $this->app->bind('CacheData', CacheFacadeHelper::class);
 
         // DbQueryFacade
