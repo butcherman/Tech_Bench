@@ -106,9 +106,13 @@ class CertificateImportService
     ): Certificate {
         $bundlePem = $certificatePem."\n".($intermediatePem ?? '');
         $bundle = $this->parser->parse($bundlePem);
+        $validationHostname = str_starts_with($hostname, '*.')
+            ? 'certificate-validation.'.substr($hostname, 2)
+            : $hostname;
+
         $result = $this->validator->validate(
             $bundle,
-            $hostname,
+            $validationHostname,
             $privateKeyPem,
             $trustedCaBundle
         );
