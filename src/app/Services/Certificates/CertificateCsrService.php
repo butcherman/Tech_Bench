@@ -52,34 +52,37 @@ class CertificateCsrService
         }
 
         $subject = $this->validateSubject($data['subject'] ?? [], $commonName);
-        $options = [
+        $configPath = $this->buildOpenSslConfig($sans);
+        $keyOptions = [
+            'config' => $configPath,
             'digest_alg' => 'sha256',
             'private_key_type' => $algorithm === CertificateKeyAlgorithm::Rsa
                 ? OPENSSL_KEYTYPE_RSA
                 : OPENSSL_KEYTYPE_EC,
-            'req_extensions' => 'v3_req',
-            'config' => $this->buildOpenSslConfig($sans),
         ];
 
         if ($algorithm === CertificateKeyAlgorithm::Rsa) {
-            $options['private_key_bits'] = $keySize;
+            $keyOptions['private_key_bits'] = $keySize;
         } else {
-            $options['curve_name'] = $curve;
+            $keyOptions['curve_name'] = $curve;
         }
 
-        $configPath = $options['config'];
-        $privateKey = null;
-        $request = null;
+        $csrOptions = [
+            'config' => $configPath,
+            'digest_alg' => 'sha256',
+            'req_extensions' => 'v3_req',
+        ];
+
         $directory = 'certificate-requests/'.Str::uuid();
 
         try {
-            $privateKey = openssl_pkey_new($options);
+            $privateKey = openssl_pkey_new($keyOptions);
 
             if ($privateKey === false) {
                 throw new RuntimeException('OpenSSL could not generate the certificate private key: '.$this->opensslErrors());
             }
 
-            $csr = openssl_csr_new($subject, $privateKey, $options);
+            $csr = openssl_csr_new($subject, $privateKey, $csrOptions);
 
             if ($csr === false) {
                 throw new RuntimeException('OpenSSL could not generate the certificate signing request: '.$this->opensslErrors());
@@ -105,7 +108,7 @@ class CertificateCsrService
                 throw new RuntimeException('Unable to securely store the certificate private key.');
             }
 
-            $request = DB::transaction(fn () => CertificateRequest::create([
+            return DB::transaction(fn () => CertificateRequest::create([
                 'profile_id' => $profile->profile_id,
                 'status' => CertificateRequestStatus::Pending,
                 'key_algorithm' => $algorithm,
@@ -118,8 +121,6 @@ class CertificateCsrService
                 'private_key_path' => $privateKeyPath,
                 'requested_at' => now(),
             ]));
-
-            return $request;
         } catch (Throwable $exception) {
             Storage::disk('security')->deleteDirectory($directory);
 
