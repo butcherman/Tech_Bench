@@ -248,6 +248,7 @@ services:
         volumes:
             - /var/run/docker.sock:/var/run/docker.sock
             - sidecarData:/var/lib/docker-sidecar
+            - keystoreData:/var/lib/tech-bench-keystore
         networks:
             - app-tier
 
