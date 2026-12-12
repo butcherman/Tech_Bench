@@ -55,7 +55,7 @@ function deploy(certificate: Certificate) {
     }
 
     router.post(
-        route("admin.certificates.deploy", certificate.id),
+        "/administration/certificates/" + certificate.id + "/deploy",
         {},
         { preserveScroll: true },
     );
