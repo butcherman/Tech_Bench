@@ -1,9 +1,8 @@
 <?php
 
-namespace App\\Services\\Certificates;
+namespace App\Services\Certificates;
 
-use Illuminate\\Http\\Client\\RequestException;
-use Illuminate\\Support\\Facades\\Http;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 class SidecarCertificateClient
@@ -46,7 +45,7 @@ class SidecarCertificateClient
                     'private_key' => $privateKey,
                     'chain' => $chain,
                 ]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             throw new RuntimeException(
                 'Unable to communicate with the Sidecar certificate deployment API.',
                 previous: $exception,

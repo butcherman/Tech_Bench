@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\\Unit\\Services\\Certificates;
+namespace Tests\Unit\Services\Certificates;
 
-use App\\Services\\Certificates\\SidecarCertificateClient;
-use Illuminate\\Http\\Client\\Request;
-use Illuminate\\Support\\Facades\\Http;
+use App\Services\Certificates\SidecarCertificateClient;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class SidecarCertificateClientUnitTest extends TestCase
 {
