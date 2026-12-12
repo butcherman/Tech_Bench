@@ -20,9 +20,6 @@ Route::middleware('auth.secure')->prefix('administration')->name('admin.')->grou
     Route::post('certificates/{certificate}/deploy', DeployCertificateController::class)
         ->name('certificates.deploy');
 
-    Route::post('certificates/{certificate}/deploy', DeployCertificateController::class)
-        ->name('certificates.deploy');
-
     Route::get('/', AdminIndexController::class)
         ->name('index')
         ->breadcrumb('Administration');
