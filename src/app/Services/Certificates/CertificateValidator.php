@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Services\\Certificates;
+namespace App\Services\Certificates;
 
 use DateTimeImmutable;
 use OpenSSLCertificate;
@@ -227,7 +227,7 @@ class CertificateValidator
                         ];
                     }
 
-                    $chainPem .= $exported."\\n";
+                    $chainPem .= $exported."\n";
                 }
 
                 if (file_put_contents($untrustedPath, $chainPem) === false) {

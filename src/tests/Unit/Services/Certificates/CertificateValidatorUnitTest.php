@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\\Unit\\Services\\Certificates;
+namespace Tests\Unit\Services\Certificates;
 
-use App\\Services\\Certificates\\CertificateParser;
-use App\\Services\\Certificates\\CertificateValidator;
+use App\Services\Certificates\CertificateParser;
+use App\Services\Certificates\CertificateValidator;
 use Tests\\TestCase;
 
 class CertificateValidatorUnitTest extends TestCase
@@ -190,7 +190,8 @@ CN = {$commonName}
 basicConstraints = critical,CA:FALSE
 keyUsage = critical,digitalSignature,keyEncipherment
 extendedKeyUsage = serverAuth
-{$sanConfig}CONF);
+{$sanConfig}
+CONF);
 
         $leafKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
         $leafCsr = openssl_csr_new(['commonName' => $commonName], $leafKey, [
