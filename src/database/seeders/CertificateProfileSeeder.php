@@ -1,9 +1,9 @@
 <?php
 
-namespace Database\\Seeders;
+namespace Database\Seeders;
 
-use App\\Models\\CertificateProfile;
-use Illuminate\\Database\\Seeder;
+use App\Models\CertificateProfile;
+use Illuminate\Database\Seeder;
 
 class CertificateProfileSeeder extends Seeder
 {

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Actions\\Admin;
+namespace App\Actions\Admin;
 
-use App\\Features\\TechTipCommentFeature;
-use App\\Models\\User;
-use App\\Traits\\AllowTrait;
-use App\\Traits\\BuildMenuTrait;
+use App\Features\TechTipCommentFeature;
+use App\Models\User;
+use App\Traits\AllowTrait;
+use App\Traits\BuildMenuTrait;
 
 class BuildAdminMenu
 {
@@ -25,7 +25,11 @@ class BuildAdminMenu
         return array_filter([
             'Users & Access' => $this->usersAndAccess(),
             'Security' => $this->security(),
+            // 'Customers' => $this->customers(),
+            // 'Content & Features' => $this->contentAndFeatures(),
+            // 'Files & Equipment' => $this->filesAndEquipment(),
             'Application' => $this->application(),
+            // 'Maintenance' => $this->maintenance(),
         ]);
     }
 
@@ -36,11 +40,7 @@ class BuildAdminMenu
         }
 
         return [
-            $this->item(
-                'SSL Certificates',
-                'fa-lock',
-                'admin.certificates.index'
-            ),
+            $this->item('SSL Certificates', 'fa-lock', 'admin.certificates.index'),
         ];
     }
 
@@ -95,6 +95,146 @@ class BuildAdminMenu
     }
 
     /**
+     * Customer-specific configuration and data.
+     */
+    // protected function customers(): array
+    // {
+    //     if (! $this->can('Manage Customers')) {
+    //         return [];
+    //     }
+
+    //     return [
+    //         $this->item(
+    //             'Customer Settings',
+    //             'cog',
+    //             'customers.settings.edit'
+    //         ),
+
+    //         $this->item(
+    //             'Disabled Customers',
+    //             'ban',
+    //             'customers.disabled.index'
+    //         ),
+
+    //         $this->item(
+    //             'Customer Document Types',
+    //             'file-import',
+    //             'admin.file-types.index'
+    //         ),
+
+    //         $this->item(
+    //             'Contact Phone Types',
+    //             'phone',
+    //             'admin.phone-types.index'
+    //         ),
+
+    //         $this->item(
+    //             'Re-Assign Customer Site',
+    //             'truck-moving',
+    //             'customers.re-assign.edit'
+    //         ),
+
+    //         $this->item(
+    //             'Customer Equipment Data',
+    //             'fas fa-database',
+    //             'equipment-data.index'
+    //         ),
+    //     ];
+    // }
+
+    /**
+     * Tech Tips and application feature management.
+     */
+    // protected function contentAndFeatures(): array
+    // {
+    //     $menu = [];
+
+    //     if ($this->can('Manage Tech Tips')) {
+    //         $menu[] = $this->item(
+    //             'Tech Tip Settings',
+    //             'cog',
+    //             'admin.tech-tips.settings.edit'
+    //         );
+
+    //         $menu[] = $this->item(
+    //             'Tech Tip Types',
+    //             'file-alt',
+    //             'admin.tech-tips.tip-types.index'
+    //         );
+
+    //         $menu[] = $this->item(
+    //             'Disabled Tech Tips',
+    //             'ban',
+    //             'admin.tech-tips.deleted-tips'
+    //         );
+
+    //         // TODO - Add Manage Flagged Comments back
+    //         // if ($this->user->features()->active(TechTipCommentFeature::class)) {
+    //         //     $menu[] = $this->item(
+    //         //         'Flagged Comments',
+    //         //         'flag',
+    //         //         'admin.tech-tips.flagged-comments.index'
+    //         //     );
+    //         // }
+    //     }
+
+    //     if ($this->can('App Settings')) {
+    //         $menu[] = $this->item(
+    //             'Feature Management',
+    //             'gears',
+    //             'admin.features.edit'
+    //         );
+    //     }
+
+    //     return $menu;
+    // }
+
+    /**
+     * Equipment configuration and file-related functionality.
+     */
+    // protected function filesAndEquipment(): array
+    // {
+    //     $menu = [];
+
+    //     if ($this->can('Manage Equipment')) {
+    //         $menu[] = $this->item(
+    //             'Equipment Categories & Types',
+    //             'fas fa-cogs',
+    //             'equipment.index'
+    //         );
+
+    //         if (config('customer.enable_workbooks')) {
+    //             if ($this->can('Manage Equipment Workbooks')) {
+    //                 $menu[] = $this->item(
+    //                     'Equipment Workbooks',
+    //                     'fa-table',
+    //                     'workbooks.index'
+    //                 );
+    //             }
+    //         }
+    //     }
+
+    //     if (
+    //         config('file-link.feature_enabled')
+    //         && $this->can('Manage File Links')
+    //     ) {
+    //         $menu[] = $this->item(
+    //             'File Link Settings',
+    //             'cog',
+    //             'admin.links.settings.edit'
+    //         );
+
+    //         $menu[] = $this->item(
+    //             'Manage File Links',
+    //             'tools',
+    //             'admin.links.manage.index'
+    //         );
+    //     }
+
+    //     return $menu;
+    // }
+
+    /**
      * Application-wide configuration.
      */
     protected function application(): array
@@ -124,6 +264,45 @@ class BuildAdminMenu
         ];
     }
 
+    /**
+     * Application maintenance and diagnostics.
+     */
+    // protected function maintenance(): array
+    // {
+    //     if (! $this->can('App Settings')) {
+    //         return [];
+    //     }
+
+    //     return [
+    //         $this->item(
+    //             'System Status',
+    //             'temperature-three-quarters',
+    //             'maint.status.index'
+    //         ),
+
+    //         $this->item(
+    //             'Logs',
+    //             'fa-bug',
+    //             'maint.logs.index'
+    //         ),
+
+    //         $this->item(
+    //             'Backups',
+    //             'fa-hdd',
+    //             'maint.backups.index'
+    //         ),
+
+    //         $this->item(
+    //             'SSL Certificate',
+    //             'fa-lock',
+    //             'admin.security.index'
+    //         ),
+    //     ];
+    // }
+
+    /**
+     * Determine whether the current user has a permission.
+     */
     protected function can(string $permission): bool
     {
         return $this->checkPermission($this->user, $permission);

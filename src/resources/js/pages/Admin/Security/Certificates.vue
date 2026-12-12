@@ -12,8 +12,6 @@ type Certificate = {
     source: string;
     status: string;
     fingerprint: string | null;
-    notBefore: string | null;
-    expiresAt: string | null;
     expiresAtLabel: string | null;
     activatedAtLabel: string | null;
     deployable: boolean;
@@ -27,7 +25,7 @@ defineProps<{
 }>();
 
 const statusLabel = (status: string) =>
-    status.replaceAll("_", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+    status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 const sourceLabel = (source: string) =>
     ({
@@ -49,9 +47,10 @@ const statusClass = (status: string) =>
     })[status] ?? "bg-slate-100 text-slate-600";
 
 function deploy(certificate: Certificate) {
-    if (!certificate.deployable || !confirm(
-        `Install the certificate for ${certificate.commonName}? This will replace the currently active web certificate.`,
-    )) {
+    const message = "Install the certificate for " + certificate.commonName
+        + "? This will replace the currently active web certificate.";
+
+    if (!certificate.deployable || !confirm(message)) {
         return;
     }
 
@@ -94,9 +93,7 @@ function deploy(certificate: Certificate) {
             <template v-if="activeCertificate">
                 <div class="flex flex-col gap-3">
                     <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="text-lg font-semibold text-slate-800">
-                            {{ activeCertificate.commonName }}
-                        </h2>
+                        <h2 class="text-lg font-semibold text-slate-800">{{ activeCertificate.commonName }}</h2>
                         <span :class="['rounded-full px-2.5 py-1 text-xs font-semibold', statusClass(activeCertificate.status)]">
                             {{ statusLabel(activeCertificate.status) }}
                         </span>
@@ -170,9 +167,7 @@ function deploy(certificate: Certificate) {
                     </tbody>
                 </table>
             </div>
-            <p v-else class="text-sm text-slate-600">
-                No certificates have been imported or issued yet.
-            </p>
+            <p v-else class="text-sm text-slate-600">No certificates have been imported or issued yet.</p>
         </Card>
     </div>
 </template>

@@ -1,14 +1,15 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Certificate;
-use App\\Models\\CertificateProfile;
-use App\\Traits\\AllowTrait;
-use Illuminate\\Http\\Request;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Enums\CertificateStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Certificate;
+use App\Models\CertificateProfile;
+use App\Traits\AllowTrait;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class CertificateManagementController extends Controller
 {
@@ -29,7 +30,9 @@ class CertificateManagementController extends Controller
                 ->get()
             : collect();
 
-        $active = $certificates->firstWhere('status.value', 'active');
+        $active = $certificates->first(
+            fn (Certificate $certificate) => $certificate->status === CertificateStatus::Active
+        );
 
         return Inertia::render('Admin/Security/Certificates', [
             'profile' => $profile ? [
@@ -38,7 +41,9 @@ class CertificateManagementController extends Controller
                 'consumer' => $profile->consumer,
             ] : null,
             'activeCertificate' => $active ? $this->certificateData($active) : null,
-            'certificates' => $certificates->map(fn (Certificate $certificate) => $this->certificateData($certificate))->values(),
+            'certificates' => $certificates->map(
+                fn (Certificate $certificate) => $this->certificateData($certificate)
+            )->values(),
             'canDeploy' => true,
         ]);
     }
@@ -52,12 +57,10 @@ class CertificateManagementController extends Controller
             'source' => $certificate->source->value,
             'status' => $certificate->status->value,
             'fingerprint' => $certificate->fingerprint,
-            'notBefore' => $certificate->not_before?->toIso8601String(),
-            'expiresAt' => $certificate->expires_at?->toIso8601String(),
             'expiresAtLabel' => $certificate->expires_at?->format('M j, Y'),
             'activatedAtLabel' => $certificate->activated_at?->format('M j, Y g:i A'),
-            'deployable' => $certificate->status->value === 'valid'
-                && $certificate->not_before?->isPast() !== false
+            'deployable' => $certificate->status === CertificateStatus::Valid
+                && $certificate->not_before?->isFuture() === false
                 && $certificate->expires_at?->isFuture() === true,
         ];
     }
