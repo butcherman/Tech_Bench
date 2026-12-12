@@ -58,27 +58,29 @@ CONF);
         openssl_x509_export($rootCertificate, $rootPem);
 
         $leafKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+        $serverConfig = $this->serverConfig();
         $leafCsr = openssl_csr_new(
             ['commonName' => 'portal.example.test'],
             $leafKey,
             [
                 'digest_alg' => 'sha256',
                 'req_extensions' => 'v3_server',
-                'config' => $this->serverConfig($config),
+                'config' => $serverConfig,
             ]
         );
         $leafCertificate = openssl_csr_sign($leafCsr, $rootCertificate, $rootKey, 30, [
-            'config' => $this->serverConfig($config),
+            'config' => $serverConfig,
             'x509_extensions' => 'v3_server',
         ]);
         openssl_x509_export($leafCertificate, $leafPem);
 
         @unlink($config);
+        @unlink($serverConfig);
 
         return [$rootPem, $leafPem];
     }
 
-    private function serverConfig(string $unused): string
+    private function serverConfig(): string
     {
         $config = tempnam(sys_get_temp_dir(), 'tb-cert-server-');
         file_put_contents($config, <<<'CONF'

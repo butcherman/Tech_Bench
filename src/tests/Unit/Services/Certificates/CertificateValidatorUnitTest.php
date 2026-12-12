@@ -25,6 +25,21 @@ class CertificateValidatorUnitTest extends TestCase
         $this->assertContains('portal.example.test', $result->metadata['sans']);
     }
 
+    public function test_it_does_not_trust_a_root_certificate_merely_because_it_is_in_the_supplied_chain(): void
+    {
+        [$rootPem, $leafPem, $privateKeyPem] = $this->createCertificatePair();
+        $bundle = app(CertificateParser::class)->parse($leafPem.$rootPem);
+
+        $result = app(CertificateValidator::class)->validate(
+            $bundle,
+            'portal.example.test',
+            $privateKeyPem
+        );
+
+        $this->assertFalse($result->isValid());
+        $this->assertContains('untrusted_or_incomplete_chain', array_column($result->errors, 'code'));
+    }
+
     public function test_it_rejects_a_hostname_not_covered_by_the_certificate(): void
     {
         [$rootPem, $leafPem, $privateKeyPem] = $this->createCertificatePair();
