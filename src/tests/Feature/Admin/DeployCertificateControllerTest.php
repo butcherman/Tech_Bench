@@ -1,14 +1,14 @@
 <?php
 
-namespace Tests\\Feature\\Admin;
+namespace Tests\Feature\Admin;
 
-use App\\Models\\Certificate;
-use App\\Models\\CertificateProfile;
-use App\\Models\\User;
-use App\\Services\\Certificates\\CertificateDeploymentService;
+use App\Models\Certificate;
+use App\Models\CertificateProfile;
+use App\Models\User;
+use App\Services\Certificates\CertificateDeploymentService;
 use Mockery;
 use RuntimeException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class DeployCertificateControllerTest extends TestCase
 {
