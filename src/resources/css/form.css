@@ -1,0 +1,20 @@
+/**
+* Form Input Variants
+*/
+.form-input-wrapper {
+    @apply border border-slate-300 rounded-lg;
+}
+.has-focus {
+    @apply border-blue-400!;
+}
+
+.form-input {
+    @apply focus:outline-none focus:ring-0;
+}
+
+.form-label-base {
+    @apply font-semibold;
+    &.has-focus {
+        @apply font-bold;
+    }
+}
