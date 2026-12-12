@@ -283,6 +283,14 @@ class UserRoleSeeder extends Seeder
                 'is_admin_link' => 1,
                 'feature_name' => 'file-link.feature_enabled',
             ],
+            // Certificate management
+            [
+                'perm_type_id' => 32,
+                'role_cat_id' => 1,
+                'description' => 'Manage Certificates',
+                'is_admin_link' => 1,
+                'feature_name' => null,
+            ],
             // Customer Equipment Workbooks
             [
                 'perm_type_id' => 31,

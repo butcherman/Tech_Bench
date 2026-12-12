@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminIndexController;
 use App\Http\Controllers\Admin\ApplicationConfigurationController;
 use App\Http\Controllers\Admin\EmailSettingsController;
+use App\Http\Controllers\Admin\DeployCertificateController;
 use App\Http\Controllers\Admin\LogoController;
 use App\Http\Controllers\Admin\SendTestEmailController;
 use Illuminate\Auth\Middleware\Authenticate;
@@ -16,7 +17,13 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('auth.secure')->prefix('administration')->name('admin.')->group(function () {
-    Route::post('certificates/{certificate}/deploy', DeployCertificateController::class)\n        ->name('certificates.deploy');\n\n    Route::get('/', AdminIndexController::class)
+    Route::post('certificates/{certificate}/deploy', DeployCertificateController::class)
+        ->name('certificates.deploy');
+
+    Route::post('certificates/{certificate}/deploy', DeployCertificateController::class)
+        ->name('certificates.deploy');
+
+    Route::get('/', AdminIndexController::class)
         ->name('index')
         ->breadcrumb('Administration');
 

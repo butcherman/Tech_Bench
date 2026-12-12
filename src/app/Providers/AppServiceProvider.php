@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Actions\Misc\CheckDatabaseError;
 use App\Contracts\DatabaseRestoreContract;
 use App\Policies\_GatePolicy;
+use App\Policies\CertificatePolicy;
+use App\Models\Certificate;
 use App\Services\_Base\CacheFacadeHelper;
 use App\Services\_Base\TraceContext;
 use App\Services\Maintenance\MySqlRestoreProcess;
@@ -36,7 +38,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::policy(Certificate::class, CertificatePolicy::class);\n\n        // CacheFacade
+        Gate::policy(Certificate::class, CertificatePolicy::class);
+
+        Gate::policy(Certificate::class, CertificatePolicy::class);
+
+        // CacheFacade
         $this->app->bind('CacheData', CacheFacadeHelper::class);
 
         // DbQueryFacade
