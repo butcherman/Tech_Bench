@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\StorageDisks;
+use App\Enums\DiskEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\LogoRequest;
 use App\Models\AppSettings;
@@ -46,7 +46,7 @@ class LogoController extends Controller
         ]);
 
         $location = $this->svc->updateLogo($logoFile);
-        $this->uploadSvc->finalizeUpload($logoFile, StorageDisks::public, $location);
+        $this->uploadSvc->finalizeUpload($logoFile, DiskEnum::public, $location);
 
         Log::notice(
             'New Tech Bench Logo uploaded by '.$request->user()->username,

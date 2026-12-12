@@ -50,11 +50,6 @@ class UserRoleSeeder extends Seeder
                 'category' => 'File Links',
                 'feature_name' => 'file-link.feature_enabled',
             ],
-            [
-                'role_cat_id' => 5,
-                'category' => 'Maintenance',
-                'feature_name' => null,
-            ],
         ];
 
         UserRolePermissionCategory::upsert(
@@ -294,28 +289,6 @@ class UserRoleSeeder extends Seeder
                 'role_cat_id' => 1,
                 'description' => 'Manage Equipment Workbooks',
                 'is_admin_link' => 1,
-                'feature_name' => null,
-            ],
-            // Maintenance
-            [
-                'perm_type_id' => 32,
-                'role_cat_id' => 5,
-                'description' => 'View Logs',
-                'is_admin_link' => 0,
-                'feature_name' => null,
-            ],
-            [
-                'perm_type_id' => 33,
-                'role_cat_id' => 5,
-                'desctiption' => 'Manage Log Settings',
-                'is_admin_link' => 0,
-                'feature_name' => null,
-            ],
-            [
-                'perm_type_id' => 34,
-                'role_cat_id' => 5,
-                'description' => 'Run Backups',
-                'is_admin_link' => 0,
                 'feature_name' => null,
             ],
         ];

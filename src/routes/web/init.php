@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Init\RestoreBackupController;
 use App\Http\Controllers\Init\SaveSetupController;
 use App\Http\Controllers\Init\SaveStepController;
 use App\Http\Controllers\Init\StepFiveController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\Init\StepFourController;
 use App\Http\Controllers\Init\StepOneController;
 use App\Http\Controllers\Init\StepThreeController;
 use App\Http\Controllers\Init\StepTwoController;
+use App\Http\Controllers\Maintenance\Backup\RestoreBackupController as RestoreProper;
 use App\Http\Middleware\CheckForInit;
 use Illuminate\Support\Facades\Route;
 
@@ -41,4 +43,12 @@ Route::middleware(['auth', 'init'])
 
         Route::get('save-setup', SaveSetupController::class)
             ->name('save-setup');
+
+        Route::controller(RestoreBackupController::class)->name('restore.')->group(function () {
+            Route::get('restore-backup', 'create')->name('create');
+            Route::post('restore-backup', 'store')->name('store');
+            Route::get('restore-backup/latest', 'show')->name('show');
+        });
+
+        Route::put('restore-backup', RestoreProper::class)->name('restore.complete');
     });

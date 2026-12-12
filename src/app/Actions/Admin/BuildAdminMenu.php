@@ -5,10 +5,12 @@ namespace App\Actions\Admin;
 use App\Features\TechTipCommentFeature;
 use App\Models\User;
 use App\Traits\AllowTrait;
+use App\Traits\BuildMenuTrait;
 
 class BuildAdminMenu
 {
     use AllowTrait;
+    use BuildMenuTrait;
 
     protected User $user;
 
@@ -292,20 +294,5 @@ class BuildAdminMenu
     protected function can(string $permission): bool
     {
         return $this->checkPermission($this->user, $permission);
-    }
-
-    /**
-     * Build a menu item.
-     */
-    protected function item(
-        string $label,
-        string $icon,
-        string $routeName
-    ): array {
-        return [
-            'label' => $label,
-            'icon' => $icon,
-            'route' => route($routeName),
-        ];
     }
 }

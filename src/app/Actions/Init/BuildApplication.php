@@ -35,7 +35,7 @@ class BuildApplication
 
         $this->clearSetting('app.first_time_setup');
 
-        // event(new AdministrationEvent('Setup Complete'));
+        event(new AdministrationEvent('Setup Complete'));
 
         // @codeCoverageIgnoreStart
         if (App::environment('production')) {
@@ -49,7 +49,7 @@ class BuildApplication
      */
     protected function buildUserSettings(): void
     {
-        // event(new AdministrationEvent('Saving Security Policy'));
+        event(new AdministrationEvent('Saving Security Policy'));
 
         $svc = new UserGlobalSettingsService;
         $process = collect($this->appSettingsData['security']);
@@ -63,7 +63,7 @@ class BuildApplication
      */
     protected function buildAdminAccount(): void
     {
-        // event(new AdministrationEvent('Saving Admin Account'));
+        event(new AdministrationEvent('Saving Admin Account'));
 
         User::find(1)->update($this->appSettingsData['admin']);
     }
@@ -73,7 +73,7 @@ class BuildApplication
      */
     protected function setAdminPassword(): void
     {
-        // event(new AdministrationEvent('Saving Administrator Password'));
+        event(new AdministrationEvent('Saving Administrator Password'));
 
         $pass = $this->appSettingsData['admin']['password'];
         $user = User::find(1);
@@ -88,7 +88,7 @@ class BuildApplication
      */
     protected function buildEmailSettings(): void
     {
-        // event(new AdministrationEvent('Saving Email Settings'));
+        event(new AdministrationEvent('Saving Email Settings'));
 
         $svc = new ApplicationConfigurationService;
         $process = collect($this->appSettingsData['email-settings']);
@@ -100,7 +100,7 @@ class BuildApplication
      */
     protected function buildBasicSettings(): void
     {
-        // event(new AdministrationEvent('Saving Application Settings'));
+        event(new AdministrationEvent('Saving Application Settings'));
 
         $svc = new ApplicationConfigurationService;
         $process = collect($this->appSettingsData['application-settings']);

@@ -24,7 +24,6 @@ trait AllowTrait
                 $q->where('description', $description);
             })
             ->first();
-
         if ($allowed) {
             return (bool) $allowed->allow;
         }
@@ -79,18 +78,6 @@ trait AllowTrait
      */
     public function seeMaintenanceLink(User $user): bool
     {
-        $permList = [
-            'View Logs',
-            'Manage Log Settings',
-            'Run Backups',
-        ];
-
-        foreach ($permList as $perm) {
-            if ($this->checkPermission($user, $perm)) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->checkPermission($user, 'App Settings');
     }
 }

@@ -264,6 +264,7 @@ services:
             - TECH_BENCH_INSTALL_DIR=/opt/tech-bench
             - TECH_BENCH_COMPOSE_PROJECT_NAME=docker-dev
             - TECH_BENCH_COMPOSE_DIRECTORY=/home/cerberus/dev/Tech_Bench/docker-dev
+            - DOCKER_MANAGER_API_KEY=${DOCKER_MANAGER_API_KEY}
         networks:
             - app-tier
         ports:

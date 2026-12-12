@@ -67,8 +67,6 @@ const onSubmit = (form: TFormData): void => {
     isSubmitting.value = true;
     emit("submit", form);
 
-    console.log(isSubmitting.value);
-
     router[props.submitMethod](props.submitRoute, form, {
         preserveScroll: true,
         only: props.only,

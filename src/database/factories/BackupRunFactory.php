@@ -17,12 +17,14 @@ class BackupRunFactory extends Factory
      */
     public function definition(): array
     {
+        $timestamp = now();
+
         return [
             'backup_name' => 'backup-'.now()->format('Y-m-d-h-m-s'),
             'type' => 'unknown',
             'status' => 'completed',
-            'started_at' => now(),
-            'completed_at' => now(),
+            'started_at' => $timestamp,
+            'completed_at' => $timestamp,
             'size' => 123456,
             'error' => null,
         ];

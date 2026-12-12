@@ -2,7 +2,7 @@
 
 namespace App\Services\File;
 
-use App\Enums\StorageDisks;
+use App\Enums\DiskEnum;
 use ArthurPatriot\Tus\Exceptions\FileNotFoundException;
 use ArthurPatriot\Tus\Facades\Tus;
 use ArthurPatriot\Tus\Helpers\TusFile;
@@ -73,7 +73,7 @@ class TusUploadService
     /**
      * Save the file to its final destination
      */
-    public function finalizeUpload(TusFile $upload, StorageDisks $disk, string $destination): void
+    public function finalizeUpload(TusFile $upload, DiskEnum $disk, string $destination): void
     {
         // TODO - This is not going to work properly.
         rename(

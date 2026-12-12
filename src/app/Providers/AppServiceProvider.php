@@ -48,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
         // Tracing Context for logging information
         $this->app->scoped(TraceContext::class, fn () => new TraceContext);
 
-        // $this->app->bind(DatabaseRestoreContract::class, MySqlRestoreProcess::class);
+        $this->app->bind(DatabaseRestoreContract::class, MySqlRestoreProcess::class);
 
         // Get Mailable Facade
         // $this->app->bind('GetMailable', GetMailableUsers::class);
@@ -58,6 +58,9 @@ class AppServiceProvider extends ServiceProvider
 
         //  Gate to determine if the Reports link should show up on the navigation menu
         Gate::define('reports-link', [_GatePolicy::class, 'reportsLink']);
+
+        //  Gate to determine if the Maintenance link should show up on the navigaion menu
+        Gate::define('maintenance-link', [_GatePolicy::class, 'maintenanceLink']);
 
         // Gate to determine if the user is an installer level user
         Gate::define('is-installer', [_GatePolicy::class, 'isInstaller']);
