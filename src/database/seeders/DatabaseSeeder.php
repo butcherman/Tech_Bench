@@ -1,10 +1,10 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\\Seeders;
 
-use App\Facades\CacheData;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
+use App\\Facades\\CacheData;
+use Illuminate\\Database\\Console\\Seeds\\WithoutModelEvents;
+use Illuminate\\Database\\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             PhoneNumberTypeSeeder::class,
             CustomerFileTypeSeeder::class,
             TechTipTypeSeeder::class,
+            CertificateProfileSeeder::class,
         ]);
 
         CacheData::clearCache();
