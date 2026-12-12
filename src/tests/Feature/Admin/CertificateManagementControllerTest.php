@@ -97,11 +97,13 @@ class CertificateManagementControllerTest extends TestCase
 
     private function makeProfile(): CertificateProfile
     {
-        return CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        return CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
     }
 
     private function makeCertificate(
