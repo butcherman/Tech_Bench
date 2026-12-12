@@ -123,7 +123,7 @@ class CertificateImportService
             $this->assertRequestMatchesCertificate($request, $result->metadata);
         }
 
-        $directory = 'certificates/'.$profile->identifier.'/'.Str::uuid();
+        $directory = 'certificates/'.$profile->profile_id.'/'.Str::uuid();
         $certificatePath = $directory.'/certificate.crt';
         $chainPath = $bundle['chain_pem'] !== '' ? $directory.'/intermediate.crt' : null;
         $privateKeyPath = $directory.'/private.key.enc';
