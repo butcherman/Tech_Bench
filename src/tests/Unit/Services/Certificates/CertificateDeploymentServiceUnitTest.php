@@ -1,19 +1,19 @@
 <?php
 
-namespace Tests\\Unit\\Services\\Certificates;
+namespace Tests\Unit\Services\Certificates;
 
-use App\\Enums\\CertificateSource;
-use App\\Enums\\CertificateStatus;
-use App\\Models\\Certificate;
-use App\\Models\\CertificateProfile;
-use App\\Services\\Certificates\\CertificateDeploymentService;
-use App\\Services\\Certificates\\SidecarCertificateClient;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\Storage;
+use App\Enums\CertificateSource;
+use App\Enums\CertificateStatus;
+use App\Models\Certificate;
+use App\Models\CertificateProfile;
+use App\Services\Certificates\CertificateDeploymentService;
+use App\Services\Certificates\SidecarCertificateClient;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
 use Mockery;
 use RuntimeException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class CertificateDeploymentServiceUnitTest extends TestCase
 {

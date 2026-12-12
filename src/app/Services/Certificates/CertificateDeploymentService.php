@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Services\\Certificates;
+namespace App\Services\Certificates;
 
-use App\\Enums\\CertificateStatus;
-use App\\Models\\Certificate;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Storage;
+use App\Enums\CertificateStatus;
+use App\Models\Certificate;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
 
