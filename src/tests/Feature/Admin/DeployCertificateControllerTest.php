@@ -1,13 +1,14 @@
 <?php
 
-namespace Tests\Feature\Admin;
+namespace Tests\\Feature\\Admin;
 
-use App\Models\Certificate;
-use App\Models\CertificateProfile;
-use App\Models\User;
-use App\Services\Certificates\CertificateDeploymentService;
+use App\\Models\\Certificate;
+use App\\Models\\CertificateProfile;
+use App\\Models\\User;
+use App\\Services\\Certificates\\CertificateDeploymentService;
 use Mockery;
-use Tests\TestCase;
+use RuntimeException;
+use Tests\\TestCase;
 
 class DeployCertificateControllerTest extends TestCase
 {
@@ -51,13 +52,40 @@ class DeployCertificateControllerTest extends TestCase
             ->assertSessionHas('success', 'SSL certificate installed successfully.');
     }
 
+    public function test_deployment_failure_redirects_back_with_an_error(): void
+    {
+        $certificate = $this->makeCertificate();
+        $user = User::factory()->createQuietly(['role_id' => 1]);
+        $message = 'Certificate deployment failed. The currently active certificate was not changed.';
+
+        $deployment = Mockery::mock(CertificateDeploymentService::class);
+        $deployment->shouldReceive('deploy')
+            ->once()
+            ->with(Mockery::on(fn (Certificate $candidate): bool =>
+                $candidate->is($certificate)
+            ))
+            ->andThrow(new RuntimeException($message));
+
+        $this->instance(CertificateDeploymentService::class, $deployment);
+
+        $this->actingAs($user)
+            ->from('/administration/certificates')
+            ->post(route('admin.certificates.deploy', $certificate))
+            ->assertRedirect('/administration/certificates')
+            ->assertSessionHasErrors([
+                'certificate' => $message,
+            ]);
+    }
+
     private function makeCertificate(): Certificate
     {
-        $profile = CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
 
         return Certificate::create([
             'profile_id' => $profile->profile_id,
