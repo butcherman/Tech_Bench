@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CreateCertificateRequestController;
 use App\Http\Controllers\Admin\DownloadCertificateRequestController;
 use App\Http\Controllers\Admin\DeployCertificateController;
 use App\Http\Controllers\Admin\ImportCertificateController;
+use App\Http\Controllers\Admin\FulfillCertificateRequestController;
 use App\Http\Controllers\Admin\EmailSettingsController;
 use App\Http\Controllers\Admin\LogoController;
 use App\Http\Controllers\Admin\SendTestEmailController;
