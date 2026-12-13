@@ -15,6 +15,6 @@ class CertificatePolicy
      */
     public function deploy(User $user, Certificate $certificate): bool
     {
-        return $this->checkPermission($user, 'Manage Certificates');
+        return $this->checkPermission($user, 'App Settings');
     }
 }

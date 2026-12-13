@@ -4,20 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\CertificateStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AppSettings;
 use App\Models\Certificate;
 use App\Models\CertificateProfile;
-use App\Traits\AllowTrait;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CertificateManagementController extends Controller
 {
-    use AllowTrait;
-
     public function __invoke(Request $request): Response
     {
-        abort_unless($this->checkPermission($request->user(), 'Manage Certificates'), 403);
+        $this->authorize('update', AppSettings::class);
 
         $profile = CertificateProfile::query()
             ->where('identifier', 'tech-bench-web')
