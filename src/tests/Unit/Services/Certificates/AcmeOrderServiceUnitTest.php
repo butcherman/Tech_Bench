@@ -110,7 +110,7 @@ class AcmeOrderServiceUnitTest extends TestCase
             ], 400, ['Replay-Nonce' => 'nonce-2']);
 
         try {
-            app(AcmeOrderService::class)->create($request, CertificateAcmeChallengeType::Http01);
+            app(AcmeOrderService::class)->create($request, CertificateAcmeChallengeType::Dns01);
             $this->fail('Expected ACME order creation to fail.');
         } catch (RuntimeException $exception) {
             $this->assertStringContainsString('HTTP 400', $exception->getMessage());
