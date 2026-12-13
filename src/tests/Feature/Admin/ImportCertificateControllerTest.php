@@ -37,7 +37,7 @@ class ImportCertificateControllerTest extends TestCase
                 'source' => 'manual',
                 'certificate' => 'certificate-pem',
             ])
-            ->assertSessionHasErrors(['private_key']);
+            ->assertSessionHasErrorsIn('form_error', ['private_key']);
     }
 
     public function test_import_uses_the_configured_application_hostname_and_does_not_deploy(): void
@@ -100,7 +100,7 @@ class ImportCertificateControllerTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('admin.certificates.import'), $this->validPayload())
-            ->assertSessionHasErrors(['certificate']);
+            ->assertSessionHasErrorsIn('form_error', ['certificate']);
     }
 
     private function validPayload(): array

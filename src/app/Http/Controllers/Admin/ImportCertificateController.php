@@ -37,8 +37,8 @@ class ImportCertificateController extends Controller
                 $hostname,
                 $data['certificate'],
                 $data['private_key'],
-                $data['intermediate_chain'] ?: null,
-                $data['trusted_ca_bundle'] ?: null,
+                $data['intermediate_chain'] ?? null,
+                $data['trusted_ca_bundle'] ?? null,
                 CertificateSource::from($data['source'])
             );
         } catch (InvalidArgumentException $exception) {
