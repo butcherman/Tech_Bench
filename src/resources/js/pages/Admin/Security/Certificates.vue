@@ -25,6 +25,18 @@ const props = defineProps<{
     canDeploy: boolean;
     defaultHostname: string;
     certificateRequests: { id: number; commonName: string; sans: string[]; algorithm: string; status: string; requestedAtLabel: string | null }[];
+    acmeEnabled: boolean;
+    acmeAccount: { status: string; contactEmail: string; registeredAtLabel: string | null } | null;
+    acmeAttempts: {
+        id: number;
+        requestId: number;
+        commonName: string | null;
+        challengeType: string;
+        status: string;
+        challenges: { identifier: string | null; status: string; recordName: string | null; value: string | null; expiresAt: string | null }[];
+        failureMessage: string | null;
+        expiresAtLabel: string | null;
+    }[];
 }>();
 
 const importForm = useForm({
@@ -55,6 +67,39 @@ const csrForm = useForm({
     key_algorithm: "rsa",
     key_size: "2048",
 });
+
+const acmeAccountForm = useForm({ contact_email: "" });
+const acmeOrderForm = useForm({ challenge_type: "dns-01" });
+const acmeAccountFormError = ref<string | null>(null);
+
+function registerAcmeAccount() {
+    acmeAccountForm.post("/administration/certificates/acme/account", {
+        errorBag: "acme_account_error",
+        preserveScroll: true,
+        onSuccess: () => acmeAccountForm.reset(),
+    });
+}
+
+function createAcmeOrder(requestId: number) {
+    acmeOrderForm.post("/administration/certificates/requests/" + requestId + "/acme", {
+        errorBag: "acme_error",
+        preserveScroll: true,
+    });
+}
+
+function acmeAction(attemptId: number, action: "verify-dns" | "acknowledge" | "finalize") {
+    router.post(
+        "/administration/certificates/acme/attempts/" + attemptId + "/" + action,
+        {},
+        { errorBag: "acme_error", preserveScroll: true },
+    );
+}
+
+function copyText(value: string) {
+    if (navigator.clipboard) {
+        void navigator.clipboard.writeText(value);
+    }
+}
 
 const selectedRequestId = ref<number | null>(null);
 const fulfillmentForm = useForm({
@@ -438,6 +483,112 @@ function deploy(certificate: Certificate) {
                     </button>
                 </div>
             </form>
+        </Card>
+
+        <Card title="Let's Encrypt" sub-title="Obtain and renew a publicly trusted certificate using a manual DNS-01 challenge.">
+            <div v-if="!acmeEnabled" class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                ACME issuance is disabled. Enable it with ACME_ENABLED=true in the application environment before registering an account.
+            </div>
+            <template v-else>
+                <div class="rounded-md border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
+                    DNS-01 requires you to create the requested TXT records with your DNS provider. Tech Bench checks the records only when you click Verify DNS. If verification fails, correct the DNS record and start a new ACME attempt.
+                </div>
+
+                <div v-if="acmeAccount?.status === 'registered'" class="rounded-md border border-slate-200 p-3">
+                    <p class="font-semibold text-slate-800">ACME account registered</p>
+                    <p class="text-sm text-slate-600">{{ acmeAccount.contactEmail }}</p>
+                    <p class="text-xs text-slate-500">Registered {{ acmeAccount.registeredAtLabel || "date unavailable" }}</p>
+                </div>
+                <form v-else class="flex flex-col gap-3 rounded-md border border-slate-200 p-3" @submit.prevent="registerAcmeAccount">
+                    <div>
+                        <p class="font-semibold text-slate-800">Register Let's Encrypt account</p>
+                        <p class="text-sm text-slate-600">Provide an email address for ACME account notifications.</p>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="acme-contact-email" class="text-sm font-medium text-slate-700">Contact email</label>
+                        <input id="acme-contact-email" v-model="acmeAccountForm.contact_email" type="email" required maxlength="254" class="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                        <p v-if="acmeAccountForm.errors.contact_email" class="text-xs text-red-600">{{ acmeAccountForm.errors.contact_email }}</p>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" :disabled="acmeAccountForm.processing" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+                            {{ acmeAccountForm.processing ? "Registering…" : "Register account" }}
+                        </button>
+                    </div>
+                </form>
+
+                <div class="border-t border-slate-100 pt-3">
+                    <h3 class="font-semibold text-slate-800">Start an issuance request</h3>
+                    <p class="mb-3 text-sm text-slate-600">Create a CSR first. Pending requests can be submitted to Let's Encrypt using DNS-01.</p>
+                    <div v-if="acmeAccount?.status === 'registered' && certificateRequests.some((item) => item.status === 'pending')" class="overflow-x-auto">
+                        <table class="w-full min-w-[620px] text-left text-sm">
+                            <thead><tr class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                                <th class="px-3 py-2 font-semibold">Request</th>
+                                <th class="px-3 py-2 font-semibold">SANs</th>
+                                <th class="px-3 py-2 text-right font-semibold">Action</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr v-for="item in certificateRequests.filter((request) => request.status === 'pending')" :key="item.id" class="border-b border-slate-100 last:border-0">
+                                    <td class="px-3 py-3 font-medium text-slate-800">{{ item.commonName }}</td>
+                                    <td class="px-3 py-3 text-xs text-slate-600">{{ item.sans.join(", ") }}</td>
+                                    <td class="px-3 py-3 text-right">
+                                        <button type="button" :disabled="acmeOrderForm.processing" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" @click="createAcmeOrder(item.id)">
+                                            Create DNS-01 order
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p v-else-if="acmeAccount?.status !== 'registered'" class="text-sm text-slate-500">Register an ACME account before creating an issuance order.</p>
+                    <p v-else class="text-sm text-slate-500">There are no pending certificate signing requests.</p>
+                </div>
+
+                <div class="border-t border-slate-100 pt-3">
+                    <h3 class="mb-3 font-semibold text-slate-800">ACME issuance attempts</h3>
+                    <div v-if="acmeAttempts.length" class="flex flex-col gap-3">
+                        <div v-for="attempt in acmeAttempts" :key="attempt.id" class="rounded-lg border border-slate-200 p-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <p class="font-semibold text-slate-800">{{ attempt.commonName || "Certificate request" }}</p>
+                                    <p class="text-xs text-slate-500">Attempt #{{ attempt.id }} · DNS-01<span v-if="attempt.expiresAtLabel"> · Expires {{ attempt.expiresAtLabel }}</span></p>
+                                </div>
+                                <span :class="['rounded-full px-2.5 py-1 text-xs font-semibold', statusClass(attempt.status)]">{{ statusLabel(attempt.status) }}</span>
+                            </div>
+
+                            <div v-if="attempt.challenges.length" class="mt-3 flex flex-col gap-3">
+                                <div v-for="challenge in attempt.challenges" :key="challenge.identifier" class="rounded-md bg-slate-50 p-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <p class="font-medium text-slate-800">{{ challenge.identifier }}</p>
+                                        <span class="text-xs text-slate-500">{{ statusLabel(challenge.status) }}</span>
+                                    </div>
+                                    <template v-if="challenge.recordName && challenge.value">
+                                        <p class="mt-2 text-xs text-slate-500">Create this DNS TXT record:</p>
+                                        <div class="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                            <div>
+                                                <p class="text-xs font-semibold text-slate-600">Record name</p>
+                                                <p class="break-all font-mono text-xs text-slate-800">{{ challenge.recordName }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs font-semibold text-slate-600">TXT value</p>
+                                                <p class="break-all font-mono text-xs text-slate-800">{{ challenge.value }}</p>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="mt-2 text-xs font-semibold text-blue-700 hover:text-blue-900" @click="copyText(challenge.value || '')">Copy TXT value</button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <p v-if="attempt.failureMessage" class="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">{{ attempt.failureMessage }}</p>
+                            <div class="mt-3 flex flex-wrap justify-end gap-2">
+                                <button v-if="attempt.status === 'pending_challenge' && attempt.challenges.length && attempt.challenges.every((challenge) => challenge.status === 'verified' || challenge.status === 'valid' || challenge.status === 'acknowledged')" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'acknowledge')">Ask ACME to validate</button>
+                                <button v-else-if="attempt.status === 'pending_challenge'" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'verify-dns')">Verify DNS</button>
+                                <button v-if="attempt.status === 'processing'" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'finalize')">Check issuance</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-else class="text-sm text-slate-500">No ACME issuance attempts have been started.</p>
+                </div>
+            </template>
         </Card>
 
         <Card title="Available certificates" sub-title="Validated certificates can be installed on the Tech Bench web server.">
