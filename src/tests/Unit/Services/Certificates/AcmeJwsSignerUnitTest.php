@@ -39,7 +39,27 @@ class AcmeJwsSignerUnitTest extends TestCase
         $signature = base64_decode(strtr($jws['signature'], '-_', '+/'));
         $signingInput = $jws['protected'].'.'.$jws['payload'];
 
-        $this->assertSame(1, openssl_verify($signingInput, $signature, $key, OPENSSL_ALGO_SHA256));
+        $privateKey = openssl_pkey_get_private($privateKeyPem);
+
+        $this->assertNotFalse($privateKey);
+
+        $keyDetails = openssl_pkey_get_details($privateKey);
+
+        $this->assertIsArray($keyDetails);
+        $this->assertArrayHasKey('key', $keyDetails);
+
+        $publicKey = openssl_pkey_get_public($keyDetails['key']);
+
+        $this->assertNotFalse($publicKey);
+
+        $result = openssl_verify(
+            $signingInput,
+            $signature,
+            $publicKey,
+            OPENSSL_ALGO_SHA256
+        );
+
+        $this->assertSame(1, $result);
     }
 
     public function test_it_uses_the_account_kid_for_registered_account_requests(): void
