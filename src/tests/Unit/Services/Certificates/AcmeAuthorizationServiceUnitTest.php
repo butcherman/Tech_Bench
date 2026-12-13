@@ -78,7 +78,8 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
             ->push('', 200, ['Replay-Nonce' => 'nonce-1'])
             ->push(['status' => 'pending'], 200, ['Replay-Nonce' => 'nonce-2'])
             ->push(['status' => 'pending'], 200, ['Replay-Nonce' => 'nonce-3'])
-            ->push(['status' => 'pending'], 200, ['Replay-Nonce' => 'nonce-4']);
+            ->push(['status' => 'pending'], 200, ['Replay-Nonce' => 'nonce-4'])
+            ->push(['status' => 'pending'], 200, ['Replay-Nonce' => 'nonce-5']);
 
         $result = app(AcmeAuthorizationService::class)->acknowledgeAndCheck($attempt);
 
