@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Admin\AdminIndexController;
 use App\Http\Controllers\Admin\ApplicationConfigurationController;
-use App\Http\Controllers\Admin\CertificateManagementController;\nuse App\Http\Controllers\Admin\CreateCertificateRequestController;\nuse App\Http\Controllers\Admin\DownloadCertificateRequestController;
+use App\Http\Controllers\Admin\CertificateManagementController;
+use App\Http\Controllers\Admin\CreateCertificateRequestController;
+use App\Http\Controllers\Admin\DownloadCertificateRequestController;\nuse App\Http\Controllers\Admin\CreateCertificateRequestController;\nuse App\Http\Controllers\Admin\DownloadCertificateRequestController;
 use App\Http\Controllers\Admin\DeployCertificateController;
 use App\Http\Controllers\Admin\ImportCertificateController;
 use App\Http\Controllers\Admin\EmailSettingsController;
@@ -27,6 +29,12 @@ Route::middleware('auth.secure')->prefix('administration')->name('admin.')->grou
 
     Route::post('certificates/import', ImportCertificateController::class)
         ->name('certificates.import');
+
+    Route::post('certificates/requests', CreateCertificateRequestController::class)
+        ->name('certificates.requests.store');
+
+    Route::get('certificates/requests/{certificateRequest}/download', DownloadCertificateRequestController::class)
+        ->name('certificates.requests.download');
 
     Route::get('/', AdminIndexController::class)
         ->name('index')

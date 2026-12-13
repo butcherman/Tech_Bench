@@ -17,11 +17,13 @@ type Certificate = {
     deployable: boolean;
 };
 
-defineProps<{
+const props = defineProps<{
     profile: { name: string; identifier: string; consumer: string } | null;
     activeCertificate: Certificate | null;
     certificates: Certificate[];
     canDeploy: boolean;
+    defaultHostname: string;
+    certificateRequests: { id: number; commonName: string; sans: string[]; algorithm: string; status: string; requestedAtLabel: string | null }[];
 }>();
 
 const importForm = useForm({
@@ -41,8 +43,8 @@ function importCertificate() {
 }
 
 const csrForm = useForm({
-    common_name: "",
-    sans: "",
+    common_name: props.defaultHostname,
+    sans: props.defaultHostname,
     organization: "",
     organizational_unit: "",
     country: "",
