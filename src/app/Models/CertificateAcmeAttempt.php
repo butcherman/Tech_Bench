@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Models;
+namespace App\\Models;
 
-use App\Enums\CertificateAcmeAttemptStatus;
-use App\Enums\CertificateAcmeChallengeType;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\\Enums\\CertificateAcmeAttemptStatus;
+use App\\Enums\\CertificateAcmeChallengeType;
+use Illuminate\\Database\\Eloquent\\Model;
+use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;
 
 class CertificateAcmeAttempt extends Model
 {
@@ -20,6 +20,7 @@ class CertificateAcmeAttempt extends Model
             'status' => CertificateAcmeAttemptStatus::class,
             'identifiers' => 'array',
             'authorization_urls' => 'array',
+            'challenges' => 'array',
             'expires_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
