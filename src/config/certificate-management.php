@@ -7,4 +7,12 @@ return [
         'connect_timeout' => (int) env('SIDECAR_API_CONNECT_TIMEOUT', 5),
         'timeout' => (int) env('SIDECAR_API_TIMEOUT', 90),
     ],
+
+    'acme' => [
+        'enabled' => (bool) env('ACME_ENABLED', false),
+        'directory' => env('ACME_DIRECTORY_URL', 'https://acme-v02.api.letsencrypt.org/directory'),
+        'connect_timeout' => (int) env('ACME_CONNECT_TIMEOUT', 5),
+        'timeout' => (int) env('ACME_TIMEOUT', 30),
+        'challenge_ttl_minutes' => (int) env('ACME_CHALLENGE_TTL_MINUTES', 15),
+    ],
 ];

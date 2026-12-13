@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Models;
+namespace App\\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\\Database\\Eloquent\\Model;
+use Illuminate\\Database\\Eloquent\\Relations\\HasMany;
 
 class CertificateProfile extends Model
 {
@@ -24,5 +24,10 @@ class CertificateProfile extends Model
     public function events(): HasMany
     {
         return $this->hasMany(CertificateEvent::class, 'profile_id', 'profile_id');
+    }
+
+    public function acmeAttempts(): HasMany
+    {
+        return $this->hasMany(CertificateAcmeAttempt::class, 'profile_id', 'profile_id');
     }
 }
