@@ -21,6 +21,7 @@ class ImportCertificateControllerTest extends TestCase
 
     public function test_import_without_app_settings_permission_is_forbidden(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 4]);
 
         $this->actingAs($user)
@@ -30,6 +31,7 @@ class ImportCertificateControllerTest extends TestCase
 
     public function test_import_validates_required_certificate_material(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 1]);
 
         $this->actingAs($user)
@@ -42,12 +44,15 @@ class ImportCertificateControllerTest extends TestCase
 
     public function test_import_uses_the_configured_application_hostname_and_does_not_deploy(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 1]);
-        $profile = CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
 
         config(['app.url' => 'https://portal.example.test']);
 
@@ -84,13 +89,16 @@ class ImportCertificateControllerTest extends TestCase
 
     public function test_import_returns_validation_errors_when_the_certificate_is_rejected(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 1]);
 
-        CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
 
         $this->mock(CertificateImportService::class, function ($mock): void {
             $mock->shouldReceive('importManual')
