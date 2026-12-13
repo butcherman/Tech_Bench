@@ -23,11 +23,13 @@ class CertificateDeploymentServiceUnitTest extends TestCase
     {
         Storage::fake('security');
 
-        $profile = CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
 
         $previous = $this->makeCertificate($profile, CertificateStatus::Active, 'old');
         $certificate = $this->makeCertificate($profile, CertificateStatus::Valid, 'new');
@@ -57,11 +59,13 @@ class CertificateDeploymentServiceUnitTest extends TestCase
     {
         Storage::fake('security');
 
-        $profile = CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
 
         $previous = $this->makeCertificate($profile, CertificateStatus::Active, 'old');
         $certificate = $this->makeCertificate($profile, CertificateStatus::Valid, 'new');

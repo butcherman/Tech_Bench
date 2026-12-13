@@ -2,8 +2,9 @@
 
 use App\Http\Controllers\Admin\AdminIndexController;
 use App\Http\Controllers\Admin\ApplicationConfigurationController;
-use App\Http\Controllers\Admin\EmailSettingsController;
+use App\Http\Controllers\Admin\CertificateManagementController;
 use App\Http\Controllers\Admin\DeployCertificateController;
+use App\Http\Controllers\Admin\EmailSettingsController;
 use App\Http\Controllers\Admin\LogoController;
 use App\Http\Controllers\Admin\SendTestEmailController;
 use Illuminate\Auth\Middleware\Authenticate;

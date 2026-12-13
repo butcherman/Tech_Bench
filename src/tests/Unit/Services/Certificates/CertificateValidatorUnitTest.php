@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\Certificates;
 
 use App\Services\Certificates\CertificateParser;
 use App\Services\Certificates\CertificateValidator;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class CertificateValidatorUnitTest extends TestCase
 {

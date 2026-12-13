@@ -20,11 +20,13 @@ class CertificateImportServiceUnitTest extends TestCase
     {
         Storage::fake('security');
 
-        $profile = CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
 
         $request = CertificateRequest::create([
             'profile_id' => $profile->profile_id,
@@ -54,7 +56,7 @@ class CertificateImportServiceUnitTest extends TestCase
             $mock->shouldReceive('parse')->once()->andReturn([
                 'leaf_pem' => 'leaf-pem',
                 'chain_pem' => '',
-                'leaf_certificate' => new \stdClass(),
+                'leaf_certificate' => new \stdClass,
                 'leaf_details' => [],
                 'chain_certificates' => [],
                 'chain_details' => [],

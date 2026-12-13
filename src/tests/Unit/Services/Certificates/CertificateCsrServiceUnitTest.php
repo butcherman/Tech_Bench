@@ -25,11 +25,13 @@ class CertificateCsrServiceUnitTest extends TestCase
 
     public function test_it_creates_a_rsa_csr_and_stores_its_private_key_encrypted(): void
     {
-        $profile = CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
 
         $request = app(CertificateCsrService::class)->create($profile, [
             'common_name' => 'portal.example.com',
@@ -65,11 +67,13 @@ class CertificateCsrServiceUnitTest extends TestCase
 
     public function test_it_creates_an_ecdsa_p256_csr(): void
     {
-        $profile = CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
 
         $request = app(CertificateCsrService::class)->create($profile, [
             'common_name' => 'portal.example.com',
@@ -86,11 +90,13 @@ class CertificateCsrServiceUnitTest extends TestCase
 
     public function test_it_rejects_an_invalid_san_before_generating_files(): void
     {
-        $profile = CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
 
         $this->expectException(InvalidArgumentException::class);
 
@@ -103,11 +109,13 @@ class CertificateCsrServiceUnitTest extends TestCase
 
     public function test_it_rejects_unsupported_rsa_key_sizes(): void
     {
-        $profile = CertificateProfile::create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-        ]);
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+            ],
+        );
 
         $this->expectException(InvalidArgumentException::class);
 
