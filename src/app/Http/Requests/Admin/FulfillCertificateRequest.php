@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Http\\Requests\\Admin;
+namespace App\Http\Requests\Admin;
 
-use App\\Models\\AppSettings;
-use Illuminate\\Foundation\\Http\\FormRequest;
+use App\Models\AppSettings;
+use Illuminate\Foundation\Http\FormRequest;
 
 class FulfillCertificateRequest extends FormRequest
 {

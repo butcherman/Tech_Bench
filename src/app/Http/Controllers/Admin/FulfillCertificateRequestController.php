@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Enums\\CertificateRequestStatus;
-use App\\Http\\Controllers\\Controller;
-use App\\Http\\Requests\\Admin\\FulfillCertificateRequest;
-use App\\Models\\CertificateProfile;
-use App\\Services\\Certificates\\CertificateImportService;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Validation\\ValidationException;
+use App\Enums\CertificateRequestStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\FulfillCertificateRequest;
+use App\Models\CertificateProfile;
+use App\Services\Certificates\CertificateImportService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use RuntimeException;
 

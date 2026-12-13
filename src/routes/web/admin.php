@@ -36,6 +36,10 @@ Route::middleware('auth.secure')->prefix('administration')->name('admin.')->grou
     Route::get('certificates/requests/{certificateRequest}/download', DownloadCertificateRequestController::class)
         ->name('certificates.requests.download');
 
+    Route::post('certificates/requests/{certificateRequest}/fulfill', FulfillCertificateRequestController::class)
+        ->whereNumber('certificateRequest')
+        ->name('certificates.requests.fulfill');
+
     Route::get('/', AdminIndexController::class)
         ->name('index')
         ->breadcrumb('Administration');

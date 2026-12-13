@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { router, useForm } from "@inertiajs/vue3";
+import { ref } from "vue";
 import AppLayout from "@/layouts/AppLayout.vue";
 import Card from "@/core/components/Card.vue";
 
@@ -54,6 +55,35 @@ const csrForm = useForm({
     key_algorithm: "rsa",
     key_size: "2048",
 });
+
+const selectedRequestId = ref<number | null>(null);
+const fulfillmentForm = useForm({
+    certificate: "",
+    intermediate_chain: "",
+    trusted_ca_bundle: "",
+});
+
+function openFulfillment(requestId: number) {
+    fulfillmentForm.reset();
+    fulfillmentForm.clearErrors();
+    selectedRequestId.value = requestId;
+}
+
+function fulfillCsr() {
+    if (selectedRequestId.value === null) return;
+
+    fulfillmentForm.post(
+        "/administration/certificates/requests/" + selectedRequestId.value + "/fulfill",
+        {
+            errorBag: "fulfillment_error",
+            preserveScroll: true,
+            onSuccess: () => {
+                fulfillmentForm.reset();
+                selectedRequestId.value = null;
+            },
+        },
+    );
+}
 
 function createCsr() {
     const sans = [...new Set(csrForm.sans.split(/[\n,]+/).map((name) => name.trim()).filter(Boolean))];
@@ -363,12 +393,51 @@ function deploy(certificate: Certificate) {
                             <td class="px-3 py-3"><span :class="['rounded-full px-2.5 py-1 text-xs font-semibold', statusClass(item.status)]">{{ statusLabel(item.status) }}</span></td>
                             <td class="px-3 py-3 text-right">
                                 <a :href="'/administration/certificates/requests/' + item.id + '/download'" class="font-semibold text-blue-700 hover:text-blue-900">Download</a>
+                                <button
+                                    v-if="item.status === 'pending'"
+                                    type="button"
+                                    class="ml-3 font-semibold text-blue-700 hover:text-blue-900"
+                                    @click="openFulfillment(item.id)"
+                                >Upload issued certificate</button>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
             <p v-else class="text-sm text-slate-600">No certificate signing requests have been generated.</p>
+
+            <form
+                v-if="selectedRequestId !== null"
+                class="mt-4 flex flex-col gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
+                @submit.prevent="fulfillCsr"
+            >
+                <div>
+                    <h3 class="font-semibold text-slate-800">Fulfil certificate request #{{ selectedRequestId }}</h3>
+                    <p class="text-sm text-slate-600">Paste the issued server certificate and any intermediate certificates returned by your CA. The original private key remains securely stored.</p>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="issued-certificate" class="text-sm font-medium text-slate-700">Issued server certificate (PEM)</label>
+                    <textarea id="issued-certificate" v-model="fulfillmentForm.certificate" required rows="6" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----" class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs" />
+                    <p v-if="fulfillmentForm.errors.certificate" class="text-xs text-red-600">{{ fulfillmentForm.errors.certificate }}</p>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="issued-intermediates" class="text-sm font-medium text-slate-700">Intermediate certificate chain (optional)</label>
+                    <textarea id="issued-intermediates" v-model="fulfillmentForm.intermediate_chain" rows="4" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----" class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs" />
+                    <p v-if="fulfillmentForm.errors.intermediate_chain" class="text-xs text-red-600">{{ fulfillmentForm.errors.intermediate_chain }}</p>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="issued-trusted-ca" class="text-sm font-medium text-slate-700">Trusted root CA bundle (optional)</label>
+                    <textarea id="issued-trusted-ca" v-model="fulfillmentForm.trusted_ca_bundle" rows="4" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----" class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs" />
+                    <p v-if="fulfillmentForm.errors.trusted_ca_bundle" class="text-xs text-red-600">{{ fulfillmentForm.errors.trusted_ca_bundle }}</p>
+                    <p class="text-xs text-slate-500">The trusted root bundle establishes trust; an intermediate chain alone does not.</p>
+                </div>
+                <div class="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                    <button type="button" class="rounded-md border border-slate-300 px-4 py-2 text-sm" @click="selectedRequestId = null">Cancel</button>
+                    <button type="submit" :disabled="fulfillmentForm.processing" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+                        {{ fulfillmentForm.processing ? "Validating…" : "Validate issued certificate" }}
+                    </button>
+                </div>
+            </form>
         </Card>
 
         <Card title="Available certificates" sub-title="Validated certificates can be installed on the Tech Bench web server.">
