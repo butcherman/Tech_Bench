@@ -26,7 +26,7 @@ class ImportCertificateController extends Controller
         if (! is_string($hostname) || $hostname === '') {
             throw ValidationException::withMessages([
                 'certificate' => 'The configured Tech Bench application URL does not contain a valid hostname.',
-            ]);
+            ])->errorBag('form_error');
         }
 
         $data = $request->validated();
@@ -44,7 +44,7 @@ class ImportCertificateController extends Controller
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages([
                 'certificate' => $exception->getMessage(),
-            ]);
+            ])->errorBag('form_error');
         }
 
         return redirect()
