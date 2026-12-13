@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Services\\Certificates;
+namespace App\Services\Certificates;
 
-use App\\Enums\\CertificateAcmeAttemptStatus;
-use App\\Enums\\CertificateAcmeChallengeType;
-use App\\Models\\CertificateAcmeAttempt;
-use Illuminate\\Support\\Carbon;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\Storage;
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Models\CertificateAcmeAttempt;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
 
@@ -169,7 +169,6 @@ class AcmeChallengeService
     }
 
     /**
-     * @param mixed $challenges
      * @return array{url: string, token: string}
      */
     private function selectChallenge(mixed $challenges, CertificateAcmeChallengeType $type): array
