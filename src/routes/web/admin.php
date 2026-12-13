@@ -4,7 +4,7 @@ use App\Http\Controllers\Admin\AdminIndexController;
 use App\Http\Controllers\Admin\ApplicationConfigurationController;
 use App\Http\Controllers\Admin\CertificateManagementController;
 use App\Http\Controllers\Admin\CreateCertificateRequestController;
-use App\Http\Controllers\Admin\DownloadCertificateRequestController;\nuse App\Http\Controllers\Admin\CreateCertificateRequestController;\nuse App\Http\Controllers\Admin\DownloadCertificateRequestController;
+use App\Http\Controllers\Admin\DownloadCertificateRequestController;
 use App\Http\Controllers\Admin\DeployCertificateController;
 use App\Http\Controllers\Admin\ImportCertificateController;
 use App\Http\Controllers\Admin\EmailSettingsController;

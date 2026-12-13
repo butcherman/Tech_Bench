@@ -8,7 +8,6 @@ use App\Models\AppSettings;
 use App\Models\Certificate;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
-use App\Models\CertificateRequest;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;

@@ -56,7 +56,7 @@ const csrForm = useForm({
 });
 
 function createCsr() {
-    const sans = [...new Set(csrForm.sans.split(/[\\n,]+/).map((name) => name.trim()).filter(Boolean))];
+    const sans = [...new Set(csrForm.sans.split(/[\n,]+/).map((name) => name.trim()).filter(Boolean))];
     csrForm.transform((data) => ({
         ...data,
         sans: sans.length ? sans : [data.common_name],
