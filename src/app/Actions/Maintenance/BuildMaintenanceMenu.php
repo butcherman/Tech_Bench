@@ -24,6 +24,7 @@ class BuildMaintenanceMenu
         return array_filter([
             'Logging' => $this->loggingMenu(),
             'System' => $this->systemMenu(),
+            'Security' => $this->securityMenu(),
         ]);
     }
 
@@ -61,6 +62,20 @@ class BuildMaintenanceMenu
                 'Backups',
                 'fa-hdd',
                 'maint.backups.index'
+            ),
+        ];
+    }
+
+    /**
+     * Security and SSL Certificate
+     */
+    protected function securityMenu(): array
+    {
+        return [
+            $this->item(
+                'SSL Certificates',
+                'fa-lock',
+                'admin.certificates.index'
             ),
         ];
     }

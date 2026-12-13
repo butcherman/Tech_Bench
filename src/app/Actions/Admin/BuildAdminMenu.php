@@ -24,24 +24,12 @@ class BuildAdminMenu
 
         return array_filter([
             'Users & Access' => $this->usersAndAccess(),
-            'Security' => $this->security(),
             // 'Customers' => $this->customers(),
             // 'Content & Features' => $this->contentAndFeatures(),
             // 'Files & Equipment' => $this->filesAndEquipment(),
             'Application' => $this->application(),
             // 'Maintenance' => $this->maintenance(),
         ]);
-    }
-
-    protected function security(): array
-    {
-        if (! $this->can('Manage Certificates')) {
-            return [];
-        }
-
-        return [
-            $this->item('SSL Certificates', 'fa-lock', 'admin.certificates.index'),
-        ];
     }
 
     /**

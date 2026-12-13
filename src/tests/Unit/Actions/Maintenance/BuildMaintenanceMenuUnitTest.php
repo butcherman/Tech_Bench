@@ -58,6 +58,13 @@ class BuildMaintenanceMenuUnitTest extends TestCase
                     'route' => route('maint.backups.index'),
                 ],
             ],
+            'Security' => [
+                [
+                    'label' => 'SSL Certificates',
+                    'icon' => 'fa-lock',
+                    'route' => route('admin.certificates.index'),
+                ],
+            ],
         ];
     }
 }
