@@ -10,6 +10,8 @@ use App\Models\CertificateAcmeAttempt;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
 use App\Services\Certificates\AcmeChallengeService;
+use App\Services\Certificates\AcmeDnsChallengeVerifier;
+use App\Services\Certificates\DnsTxtRecordResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
@@ -31,6 +33,8 @@ class AcmeChallengeServiceUnitTest extends TestCase
             'certificate-management.acme.connect_timeout' => 5,
             'certificate-management.acme.timeout' => 30,
             'certificate-management.acme.challenge_ttl_minutes' => 15,
+            'certificate-management.acme.dns_verification_attempts' => 3,
+            'certificate-management.acme.dns_verification_delay_ms' => 0,
         ]);
 
         Storage::fake('security');
@@ -106,6 +110,55 @@ class AcmeChallengeServiceUnitTest extends TestCase
 
         $this->assertSame(CertificateAcmeAttemptStatus::Failed, $attempt->fresh()->status);
         $this->assertSame('authorization_preparation_failed', $attempt->fresh()->failure_code);
+        $this->assertNotNull($attempt->fresh()->completed_at);
+    }
+
+    public function test_it_verifies_the_expected_dns_txt_value_after_a_propagation_retry(): void
+    {
+        [$attempt] = $this->createAttempt(CertificateAcmeChallengeType::Dns01);
+        $attempt->forceFill(['challenges' => [[
+            'status' => 'pending',
+            'record_name' => '_acme-challenge.example.com',
+            'value' => 'expected-txt-value',
+        ]]])->save();
+
+        $resolver = $this->mock(DnsTxtRecordResolver::class);
+        $resolver->shouldReceive('records')
+            ->twice()
+            ->with('_acme-challenge.example.com')
+            ->andReturn([], ['another-value', 'expected-txt-value']);
+
+        $verified = app(AcmeDnsChallengeVerifier::class)->verify($attempt);
+
+        $this->assertSame(['_acme-challenge.example.com'], $verified);
+        $this->assertSame(CertificateAcmeAttemptStatus::PendingChallenge, $attempt->fresh()->status);
+        $this->assertNull($attempt->fresh()->completed_at);
+    }
+
+    public function test_it_fails_the_attempt_when_the_expected_dns_txt_value_is_not_present(): void
+    {
+        [$attempt] = $this->createAttempt(CertificateAcmeChallengeType::Dns01);
+        $attempt->forceFill(['challenges' => [[
+            'status' => 'pending',
+            'record_name' => '_acme-challenge.example.com',
+            'value' => 'expected-txt-value',
+        ]]])->save();
+
+        $resolver = $this->mock(DnsTxtRecordResolver::class);
+        $resolver->shouldReceive('records')
+            ->times(3)
+            ->with('_acme-challenge.example.com')
+            ->andReturn(['incorrect-value']);
+
+        try {
+            app(AcmeDnsChallengeVerifier::class)->verify($attempt);
+            $this->fail('Expected DNS verification to fail.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('missing or does not contain', $exception->getMessage());
+        }
+
+        $this->assertSame(CertificateAcmeAttemptStatus::Failed, $attempt->fresh()->status);
+        $this->assertSame('dns_challenge_verification_failed', $attempt->fresh()->failure_code);
         $this->assertNotNull($attempt->fresh()->completed_at);
     }
 

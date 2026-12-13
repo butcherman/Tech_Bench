@@ -14,5 +14,7 @@ return [
         'connect_timeout' => (int) env('ACME_CONNECT_TIMEOUT', 5),
         'timeout' => (int) env('ACME_TIMEOUT', 30),
         'challenge_ttl_minutes' => (int) env('ACME_CHALLENGE_TTL_MINUTES', 15),
+        'dns_verification_attempts' => (int) env('ACME_DNS_VERIFICATION_ATTEMPTS', 3),
+        'dns_verification_delay_ms' => (int) env('ACME_DNS_VERIFICATION_DELAY_MS', 2000),
     ],
 ];
