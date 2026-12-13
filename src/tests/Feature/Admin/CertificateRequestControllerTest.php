@@ -19,6 +19,7 @@ class CertificateRequestControllerTest extends TestCase
         parent::setUp();
 
         Storage::fake('security');
+        config(['app.url' => 'https://portal.example.test']);
         CertificateProfile::firstOrCreate(
             ['identifier' => 'tech-bench-web'],
             ['name' => 'Tech Bench Web', 'consumer' => 'nginx'],

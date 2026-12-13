@@ -21,6 +21,14 @@ class CreateCertificateRequestController extends Controller
             ->firstOrFail();
 
         $data = $request->validated();
+        $hostname = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+        if (! is_string($hostname) || ! $this->sansCoverHostname($data['sans'], $hostname)) {
+            throw ValidationException::withMessages([
+                'sans' => 'At least one Subject Alternative Name must cover the configured Tech Bench hostname.',
+            ])->errorBag('csr_error');
+        }
+
         $subject = array_filter([
             'organizationName' => $data['organization'] ?? null,
             'organizationalUnitName' => $data['organizational_unit'] ?? null,
@@ -48,5 +56,24 @@ class CreateCertificateRequestController extends Controller
             ->route('admin.certificates.index')
             ->with('success', 'The certificate signing request was generated. Download the CSR and submit it to your certificate authority.')
             ->with('created_csr_id', $certificateRequest->request_id);
+    }
+
+    private function sansCoverHostname(array $sans, string $hostname): bool
+    {
+        foreach ($sans as $name) {
+            if (strcasecmp($name, $hostname) === 0) {
+                return true;
+            }
+
+            if (str_starts_with($name, '*.')) {
+                $pattern = '/^[^.]+\\.'.preg_quote(substr($name, 2), '/').'$/i';
+
+                if (preg_match($pattern, $hostname)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }
