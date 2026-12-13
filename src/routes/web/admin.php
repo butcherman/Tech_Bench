@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminIndexController;
 use App\Http\Controllers\Admin\ApplicationConfigurationController;
 use App\Http\Controllers\Admin\CertificateManagementController;
 use App\Http\Controllers\Admin\DeployCertificateController;
+use App\Http\Controllers\Admin\ImportCertificateController;
 use App\Http\Controllers\Admin\EmailSettingsController;
 use App\Http\Controllers\Admin\LogoController;
 use App\Http\Controllers\Admin\SendTestEmailController;
@@ -23,6 +24,9 @@ Route::middleware('auth.secure')->prefix('administration')->name('admin.')->grou
 
     Route::post('certificates/{certificate}/deploy', DeployCertificateController::class)
         ->name('certificates.deploy');
+
+    Route::post('certificates/import', ImportCertificateController::class)
+        ->name('certificates.import');
 
     Route::get('/', AdminIndexController::class)
         ->name('index')
