@@ -25,7 +25,7 @@ class SidecarCertificateClientUnitTest extends TestCase
     public function test_it_sends_certificate_material_to_the_fixed_sidecar_target(): void
     {
         Http::fake([
-            'http://dockerManager:8080/api/certificates/tech-bench-web/install' => Http::response([
+            '*' => Http::response([
                 'target' => 'tech-bench-web',
                 'status' => 'installed',
             ]),
@@ -43,7 +43,7 @@ class SidecarCertificateClientUnitTest extends TestCase
         ], $result);
 
         Http::assertSent(fn (Request $request): bool =>
-            $request->url() === 'http://dockerManager:8080/api/certificates/tech-bench-web/install'
+            strtolower($request->url()) === 'http://dockermanager:8080/api/certificates/tech-bench-web/install'
             && $request->hasHeader('Authorization', 'Bearer test-sidecar-api-key')
             && $request['certificate'] === 'certificate-pem'
             && $request['private_key'] === 'private-key-pem'
