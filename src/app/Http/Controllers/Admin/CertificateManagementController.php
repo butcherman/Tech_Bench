@@ -43,6 +43,21 @@ class CertificateManagementController extends Controller
                 fn (Certificate $certificate) => $this->certificateData($certificate)
             )->values(),
             'canDeploy' => true,
+            'defaultHostname' => parse_url((string) config('app.url'), PHP_URL_HOST) ?: '',
+            'certificateRequests' => $profile
+                ? $profile->requests()->latest('requested_at')->get()->map(
+                    fn (CertificateRequest $certificateRequest) => [
+                        'id' => $certificateRequest->request_id,
+                        'commonName' => $certificateRequest->common_name,
+                        'sans' => $certificateRequest->sans ?? [],
+                        'algorithm' => $certificateRequest->key_algorithm->value === 'rsa'
+                            ? 'RSA '.$certificateRequest->key_size
+                            : 'ECDSA P-256',
+                        'status' => $certificateRequest->status->value,
+                        'requestedAtLabel' => $certificateRequest->requested_at?->format('M j, Y g:i A'),
+                    ]
+                )->values()
+                : collect(),
         ]);
     }
 

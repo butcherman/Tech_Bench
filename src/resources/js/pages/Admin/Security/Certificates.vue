@@ -40,6 +40,32 @@ function importCertificate() {
     });
 }
 
+const csrForm = useForm({
+    common_name: "",
+    sans: "",
+    organization: "",
+    organizational_unit: "",
+    country: "",
+    state: "",
+    locality: "",
+    email: "",
+    key_algorithm: "rsa",
+    key_size: "2048",
+});
+
+function createCsr() {
+    const sans = [...new Set(csrForm.sans.split(/[\\n,]+/).map((name) => name.trim()).filter(Boolean))];
+    csrForm.transform((data) => ({
+        ...data,
+        sans: sans.length ? sans : [data.common_name],
+        key_size: data.key_algorithm === "rsa" ? Number(data.key_size) : null,
+    })).post("/administration/certificates/requests", {
+        errorBag: "csr_error",
+        preserveScroll: true,
+        onSuccess: () => csrForm.reset(),
+    });
+}
+
 const statusLabel = (status: string) =>
     status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
@@ -238,6 +264,109 @@ function deploy(certificate: Certificate) {
                     </button>
                 </div>
             </form>
+        </Card>
+
+<Card title="Generate a certificate signing request" sub-title="Create a private key and CSR to submit to your internal or public certificate authority.">
+            <form class="flex flex-col gap-4" @submit.prevent="createCsr">
+                <div class="rounded-md border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
+                    Tech Bench generates and securely retains the private key. Only the CSR is downloadable.
+                    Generating a request does not modify or replace the installed certificate.
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="flex flex-col gap-1">
+                        <label for="csr-common-name" class="text-sm font-medium text-slate-700">Common name (hostname)</label>
+                        <input id="csr-common-name" v-model="csrForm.common_name" required maxlength="253" placeholder="portal.example.com" class="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                        <p v-if="csrForm.errors.common_name" class="text-xs text-red-600">{{ csrForm.errors.common_name }}</p>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="csr-sans" class="text-sm font-medium text-slate-700">Subject Alternative Names (SANs)</label>
+                        <textarea id="csr-sans" v-model="csrForm.sans" rows="3" placeholder="portal.example.com&#10;www.example.com&#10;*.example.com" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-mono" />
+                        <p class="text-xs text-slate-500">Enter one DNS name per line or separate names with commas. Leave blank to use the common name.</p>
+                        <p v-if="csrForm.errors.sans" class="text-xs text-red-600">{{ csrForm.errors.sans }}</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="flex flex-col gap-1">
+                        <label for="csr-algorithm" class="text-sm font-medium text-slate-700">Key algorithm</label>
+                        <select id="csr-algorithm" v-model="csrForm.key_algorithm" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <option value="rsa">RSA</option>
+                            <option value="ecdsa">ECDSA (P-256)</option>
+                        </select>
+                    </div>
+                    <div v-if="csrForm.key_algorithm === 'rsa'" class="flex flex-col gap-1">
+                        <label for="csr-key-size" class="text-sm font-medium text-slate-700">RSA key size</label>
+                        <select id="csr-key-size" v-model="csrForm.key_size" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <option value="2048">2048 bits</option>
+                            <option value="3072">3072 bits</option>
+                            <option value="4096">4096 bits</option>
+                        </select>
+                        <p v-if="csrForm.errors.key_size" class="text-xs text-red-600">{{ csrForm.errors.key_size }}</p>
+                    </div>
+                </div>
+                <details class="rounded-md border border-slate-200 p-3">
+                    <summary class="cursor-pointer text-sm font-semibold text-slate-700">Additional certificate subject details (optional)</summary>
+                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div class="flex flex-col gap-1">
+                            <label for="csr-organization" class="text-xs font-medium text-slate-600">Organization</label>
+                            <input id="csr-organization" v-model="csrForm.organization" class="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label for="csr-unit" class="text-xs font-medium text-slate-600">Organizational unit</label>
+                            <input id="csr-unit" v-model="csrForm.organizational_unit" class="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label for="csr-country" class="text-xs font-medium text-slate-600">Country (2-letter code)</label>
+                            <input id="csr-country" v-model="csrForm.country" maxlength="2" placeholder="US" class="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label for="csr-state" class="text-xs font-medium text-slate-600">State / Province</label>
+                            <input id="csr-state" v-model="csrForm.state" class="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label for="csr-locality" class="text-xs font-medium text-slate-600">City / Locality</label>
+                            <input id="csr-locality" v-model="csrForm.locality" class="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label for="csr-email" class="text-xs font-medium text-slate-600">Email address</label>
+                            <input id="csr-email" v-model="csrForm.email" type="email" class="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                        </div>
+                    </div>
+                </details>
+                <div class="flex justify-end border-t border-slate-100 pt-3">
+                    <button type="submit" :disabled="csrForm.processing" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+                        {{ csrForm.processing ? "Generating…" : "Generate CSR" }}
+                    </button>
+                </div>
+            </form>
+        </Card>
+
+        <Card title="Certificate signing requests" sub-title="Download a CSR and submit it to your certificate authority. The private key remains stored securely on this server.">
+            <div v-if="certificateRequests.length" class="overflow-x-auto">
+                <table class="w-full min-w-[680px] text-left text-sm">
+                    <thead><tr class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                        <th class="px-3 py-2 font-semibold">Common name</th>
+                        <th class="px-3 py-2 font-semibold">Key</th>
+                        <th class="px-3 py-2 font-semibold">Requested</th>
+                        <th class="px-3 py-2 font-semibold">Status</th>
+                        <th class="px-3 py-2 text-right font-semibold">CSR</th>
+                    </tr></thead>
+                    <tbody>
+                        <tr v-for="item in certificateRequests" :key="item.id" class="border-b border-slate-100 last:border-0">
+                            <td class="px-3 py-3">
+                                <p class="font-medium text-slate-800">{{ item.commonName }}</p>
+                                <p class="text-xs text-slate-500">{{ item.sans.join(", ") }}</p>
+                            </td>
+                            <td class="px-3 py-3 text-slate-600">{{ item.algorithm }}</td>
+                            <td class="px-3 py-3 text-slate-600">{{ item.requestedAtLabel || "—" }}</td>
+                            <td class="px-3 py-3"><span :class="['rounded-full px-2.5 py-1 text-xs font-semibold', statusClass(item.status)]">{{ statusLabel(item.status) }}</span></td>
+                            <td class="px-3 py-3 text-right">
+                                <a :href="'/administration/certificates/requests/' + item.id + '/download'" class="font-semibold text-blue-700 hover:text-blue-900">Download</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p v-else class="text-sm text-slate-600">No certificate signing requests have been generated.</p>
         </Card>
 
         <Card title="Available certificates" sub-title="Validated certificates can be installed on the Tech Bench web server.">
