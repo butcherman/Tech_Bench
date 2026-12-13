@@ -1,14 +1,14 @@
 <?php
 
-namespace Tests\\Feature\\Admin;
+namespace Tests\Feature\Admin;
 
-use App\\Enums\\CertificateRequestStatus;
-use App\\Models\\CertificateProfile;
-use App\\Models\\CertificateRequest;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Storage;
-use Tests\\TestCase;
+use App\Enums\CertificateRequestStatus;
+use App\Models\CertificateProfile;
+use App\Models\CertificateRequest;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
 
 class CertificateRequestControllerTest extends TestCase
 {
@@ -60,8 +60,9 @@ class CertificateRequestControllerTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pkcs10');
-        $this->assertStringContainsString('BEGIN CERTIFICATE REQUEST', $response->streamedContent());
-        $this->assertStringNotContainsString('PRIVATE KEY', $response->streamedContent());
+        $download = $response->streamedContent();
+        $this->assertStringContainsString('BEGIN CERTIFICATE REQUEST', $download);
+        $this->assertStringNotContainsString('PRIVATE KEY', $download);
     }
 
     private function validPayload(): array
