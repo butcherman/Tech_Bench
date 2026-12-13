@@ -56,7 +56,6 @@ class AcmeChallengeServiceUnitTest extends TestCase
                     'token' => 'token_123',
                 ]],
             ], 200, ['Replay-Nonce' => 'nonce-2'])
-            ->push('', 200, ['Replay-Nonce' => 'nonce-3'])
             ->push([
                 'status' => 'valid',
                 'identifier' => ['type' => 'dns', 'value' => 'www.example.com'],
