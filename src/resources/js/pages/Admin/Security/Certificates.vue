@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router } from "@inertiajs/vue3";
+import { router, useForm } from "@inertiajs/vue3";
 import AppLayout from "@/layouts/AppLayout.vue";
 import Card from "@/core/components/Card.vue";
 
@@ -23,6 +23,22 @@ defineProps<{
     certificates: Certificate[];
     canDeploy: boolean;
 }>();
+
+const importForm = useForm({
+    source: "manual",
+    certificate: "",
+    private_key: "",
+    intermediate_chain: "",
+    trusted_ca_bundle: "",
+});
+
+function importCertificate() {
+    importForm.post("/administration/certificates/import", {
+        errorBag: "form_error",
+        preserveScroll: true,
+        onSuccess: () => importForm.reset(),
+    });
+}
 
 const statusLabel = (status: string) =>
     status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -128,6 +144,100 @@ function deploy(certificate: Certificate) {
             <p v-else class="text-sm text-slate-600">
                 No certificate is currently recorded as active. The web server may still be using its initial self-signed certificate.
             </p>
+        </Card>
+
+        <Card title="Import a certificate" sub-title="Import and validate a certificate for the configured Tech Bench hostname.">
+            <form class="flex flex-col gap-4" @submit.prevent="importCertificate">
+                <div class="rounded-md border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
+                    Importing a certificate does not install it or change the certificate currently in use.
+                    After validation, the certificate will appear below and can be installed separately.
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="flex flex-col gap-1">
+                        <label for="certificate-source" class="text-sm font-medium text-slate-700">Certificate source</label>
+                        <select
+                            id="certificate-source"
+                            v-model="importForm.source"
+                            class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                        >
+                            <option value="manual">Manual certificate</option>
+                            <option value="internal_ca">Internal / private CA</option>
+                        </select>
+                        <p v-if="importForm.errors.source" class="text-xs text-red-600">{{ importForm.errors.source }}</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label for="certificate-pem" class="text-sm font-medium text-slate-700">Server certificate (PEM)</label>
+                    <textarea
+                        id="certificate-pem"
+                        v-model="importForm.certificate"
+                        rows="6"
+                        required
+                        spellcheck="false"
+                        placeholder="-----BEGIN CERTIFICATE-----"
+                        class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                    <p v-if="importForm.errors.certificate" class="text-xs text-red-600">{{ importForm.errors.certificate }}</p>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label for="certificate-private-key" class="text-sm font-medium text-slate-700">Private key (PEM)</label>
+                    <textarea
+                        id="certificate-private-key"
+                        v-model="importForm.private_key"
+                        rows="6"
+                        required
+                        spellcheck="false"
+                        placeholder="-----BEGIN PRIVATE KEY-----"
+                        autocomplete="off"
+                        class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                    <p v-if="importForm.errors.private_key" class="text-xs text-red-600">{{ importForm.errors.private_key }}</p>
+                    <p class="text-xs text-slate-500">The private key is encrypted for secure storage and is never displayed again after submission.</p>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label for="certificate-intermediate-chain" class="text-sm font-medium text-slate-700">Intermediate certificate chain (optional)</label>
+                    <textarea
+                        id="certificate-intermediate-chain"
+                        v-model="importForm.intermediate_chain"
+                        rows="4"
+                        spellcheck="false"
+                        placeholder="-----BEGIN CERTIFICATE-----"
+                        class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                    <p v-if="importForm.errors.intermediate_chain" class="text-xs text-red-600">{{ importForm.errors.intermediate_chain }}</p>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label for="certificate-trusted-ca" class="text-sm font-medium text-slate-700">Trusted root CA bundle (optional)</label>
+                    <textarea
+                        id="certificate-trusted-ca"
+                        v-model="importForm.trusted_ca_bundle"
+                        rows="4"
+                        spellcheck="false"
+                        placeholder="-----BEGIN CERTIFICATE-----"
+                        class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                    <p v-if="importForm.errors.trusted_ca_bundle" class="text-xs text-red-600">{{ importForm.errors.trusted_ca_bundle }}</p>
+                    <p class="text-xs text-slate-500">
+                        The intermediate chain and trusted root bundle serve different purposes.
+                        Supplying an intermediate certificate does not make its root CA trusted.
+                    </p>
+                </div>
+
+                <div class="flex justify-end border-t border-slate-100 pt-3">
+                    <button
+                        type="submit"
+                        :disabled="importForm.processing"
+                        class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                        {{ importForm.processing ? "Validating…" : "Validate and import" }}
+                    </button>
+                </div>
+            </form>
         </Card>
 
         <Card title="Available certificates" sub-title="Validated certificates can be installed on the Tech Bench web server.">
