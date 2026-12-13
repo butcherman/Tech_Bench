@@ -6,6 +6,8 @@ use App\Enums\CertificateStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AppSettings;
 use App\Models\Certificate;
+use App\Models\CertificateAcmeAccount;
+use App\Models\CertificateAcmeAttempt;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
 use Illuminate\Http\Request;
@@ -33,6 +35,15 @@ class CertificateManagementController extends Controller
             fn (Certificate $certificate) => $certificate->status === CertificateStatus::Active
         );
 
+        $directoryUrl = (string) config('certificate-management.acme.directory');
+        $acmeAccount = CertificateAcmeAccount::query()
+            ->where('directory_hash', hash('sha256', $directoryUrl))
+            ->first();
+
+        $acmeAttempts = $profile
+            ? $profile->acmeAttempts()->with('certificateRequest')->latest()->get()
+            : collect();
+
         return Inertia::render('Admin/Security/Certificates', [
             'profile' => $profile ? [
                 'name' => $profile->name,
@@ -45,6 +56,32 @@ class CertificateManagementController extends Controller
             )->values(),
             'canDeploy' => true,
             'defaultHostname' => parse_url((string) config('app.url'), PHP_URL_HOST) ?: '',
+            'acmeEnabled' => (bool) config('certificate-management.acme.enabled'),
+            'acmeAccount' => $acmeAccount ? [
+                'status' => $acmeAccount->status,
+                'contactEmail' => $acmeAccount->contact_email,
+                'registeredAtLabel' => $acmeAccount->registered_at?->format('M j, Y g:i A'),
+            ] : null,
+            'acmeAttempts' => $acmeAttempts->map(
+                fn (CertificateAcmeAttempt $attempt) => [
+                    'id' => $attempt->attempt_id,
+                    'requestId' => $attempt->request_id,
+                    'commonName' => $attempt->certificateRequest?->common_name,
+                    'challengeType' => $attempt->challenge_type->value,
+                    'status' => $attempt->status->value,
+                    'challenges' => collect($attempt->challenges ?? [])->map(
+                        fn (array $challenge) => [
+                            'identifier' => $challenge['identifier'] ?? null,
+                            'status' => $challenge['status'] ?? 'pending',
+                            'recordName' => $challenge['record_name'] ?? null,
+                            'value' => $challenge['value'] ?? null,
+                            'expiresAt' => $challenge['expires_at'] ?? null,
+                        ]
+                    )->values(),
+                    'failureMessage' => $attempt->failure_message,
+                    'expiresAtLabel' => $attempt->expires_at?->format('M j, Y g:i A'),
+                ]
+            )->values(),
             'certificateRequests' => $profile
                 ? $profile->requests()->latest('requested_at')->get()->map(
                     fn (CertificateRequest $certificateRequest) => [

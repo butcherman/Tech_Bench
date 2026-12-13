@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminIndexController;
+use App\Http\Controllers\Admin\AcmeCertificateController;
 use App\Http\Controllers\Admin\ApplicationConfigurationController;
 use App\Http\Controllers\Admin\CertificateManagementController;
 use App\Http\Controllers\Admin\CreateCertificateRequestController;
@@ -24,6 +25,25 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth.secure')->prefix('administration')->name('admin.')->group(function () {
     Route::get('certificates', CertificateManagementController::class)
         ->name('certificates.index');
+
+    Route::post('certificates/acme/account', [AcmeCertificateController::class, 'registerAccount'])
+        ->name('certificates.acme.account');
+
+    Route::post('certificates/requests/{certificateRequest}/acme', [AcmeCertificateController::class, 'createOrder'])
+        ->whereNumber('certificateRequest')
+        ->name('certificates.requests.acme');
+
+    Route::post('certificates/acme/attempts/{attempt}/verify-dns', [AcmeCertificateController::class, 'verifyDns'])
+        ->whereNumber('attempt')
+        ->name('certificates.acme.verify-dns');
+
+    Route::post('certificates/acme/attempts/{attempt}/acknowledge', [AcmeCertificateController::class, 'acknowledge'])
+        ->whereNumber('attempt')
+        ->name('certificates.acme.acknowledge');
+
+    Route::post('certificates/acme/attempts/{attempt}/finalize', [AcmeCertificateController::class, 'finalize'])
+        ->whereNumber('attempt')
+        ->name('certificates.acme.finalize');
 
     Route::post('certificates/{certificate}/deploy', DeployCertificateController::class)
         ->name('certificates.deploy');
