@@ -1,0 +1,185 @@
+<?php
+
+namespace App\Services\Certificates;
+
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Models\CertificateAcmeAttempt;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
+
+class AcmeAuthorizationService
+{
+    public function __construct(
+        private readonly AcmeHttpClient $client,
+    ) {}
+
+    /**
+     * Acknowledge verified challenges and check authorization status within a
+     * bounded, user-triggered request. Pending authorizations remain resumable.
+     *
+     * @return array{status: string, valid: array<int, string>, pending: array<int, string>}
+     */
+    public function acknowledgeAndCheck(CertificateAcmeAttempt $attempt): array
+    {
+        if ($attempt->status !== CertificateAcmeAttemptStatus::PendingChallenge) {
+            throw new RuntimeException('Only pending ACME attempts can be acknowledged.');
+        }
+
+        try {
+            if ($attempt->expires_at && $attempt->expires_at->isPast()) {
+                throw new RuntimeException('The ACME order has expired. Start a new certificate request.');
+            }
+
+            $challenges = $attempt->challenges;
+
+            if (! is_array($challenges) || $challenges === []) {
+                throw new RuntimeException('The ACME attempt does not contain prepared challenges.');
+            }
+
+            foreach ($challenges as $challenge) {
+                if (! is_array($challenge) || ! in_array($challenge['status'] ?? null, ['valid', 'verified', 'acknowledged'], true)) {
+                    throw new RuntimeException('Every challenge must be verified before it can be acknowledged.');
+                }
+            }
+
+            $account = $attempt->account;
+
+            if (! $account || $account->status !== 'registered' || ! $account->account_url) {
+                throw new RuntimeException('A registered ACME account is required to acknowledge challenges.');
+            }
+
+            $encryptedKey = Storage::disk('security')->get($account->private_key_path);
+
+            if (! is_string($encryptedKey) || $encryptedKey === '') {
+                throw new RuntimeException('The stored ACME account private key is missing.');
+            }
+
+            try {
+                $privateKeyPem = Crypt::decryptString($encryptedKey);
+            } catch (Throwable $exception) {
+                throw new RuntimeException('The stored ACME account private key could not be decrypted.', previous: $exception);
+            }
+
+            foreach ($challenges as $index => $challenge) {
+                if (($challenge['status'] ?? null) !== 'verified') {
+                    continue;
+                }
+
+                $challengeUrl = $challenge['challenge_url'] ?? null;
+
+                if (! $this->isHttpsUrl($challengeUrl)) {
+                    throw new RuntimeException('The ACME challenge contains an invalid acknowledgement URL.');
+                }
+
+                $response = $this->client->signedPost(
+                    url: $challengeUrl,
+                    payload: [],
+                    privateKeyPem: $privateKeyPem,
+                    accountUrl: $account->account_url,
+                );
+
+                if (! $response->successful()) {
+                    throw new RuntimeException('ACME challenge acknowledgement failed with HTTP '.$response->status().'.');
+                }
+
+                $challenges[$index]['status'] = 'acknowledged';
+                $attempt->forceFill(['challenges' => $challenges])->save();
+            }
+
+            $pollAttempts = min(5, max(1, (int) config('certificate-management.acme.authorization_poll_attempts', 3)));
+            $delayMilliseconds = min(5000, max(0, (int) config('certificate-management.acme.authorization_poll_delay_ms', 1500)));
+            $valid = [];
+            $pending = [];
+
+            foreach ($challenges as $index => $challenge) {
+                if (($challenge['status'] ?? null) === 'valid') {
+                    $valid[] = $challenge['identifier'];
+                    continue;
+                }
+
+                $authorizationUrl = $challenge['authorization_url'] ?? null;
+
+                if (! $this->isHttpsUrl($authorizationUrl)) {
+                    throw new RuntimeException('The ACME challenge contains an invalid authorization URL.');
+                }
+
+                $authorizationStatus = null;
+
+                for ($poll = 1; $poll <= $pollAttempts; $poll++) {
+                    $response = $this->client->signedPost(
+                        url: $authorizationUrl,
+                        payload: null,
+                        privateKeyPem: $privateKeyPem,
+                        accountUrl: $account->account_url,
+                    );
+
+                    if (! $response->successful()) {
+                        throw new RuntimeException('ACME authorization check failed with HTTP '.$response->status().'.');
+                    }
+
+                    $authorizationStatus = $response->json('status');
+
+                    if ($authorizationStatus === 'valid') {
+                        $challenges[$index]['status'] = 'valid';
+                        $attempt->forceFill(['challenges' => $challenges])->save();
+                        $valid[] = $challenge['identifier'];
+                        break;
+                    }
+
+                    if ($authorizationStatus === 'invalid') {
+                        throw new RuntimeException('The ACME server rejected authorization for '.$challenge['identifier'].'.');
+                    }
+
+                    if ($authorizationStatus !== 'pending') {
+                        throw new RuntimeException('The ACME server returned an unknown authorization status.');
+                    }
+
+                    if ($poll < $pollAttempts && $delayMilliseconds > 0) {
+                        usleep($delayMilliseconds * 1000);
+                    }
+                }
+
+                if ($authorizationStatus === 'pending') {
+                    $pending[] = $challenge['identifier'];
+                }
+            }
+
+            $allValid = $pending === [] && count($valid) === count($challenges);
+
+            if ($allValid) {
+                $attempt->forceFill([
+                    'status' => CertificateAcmeAttemptStatus::Processing,
+                    'challenges' => $challenges,
+                    'failure_code' => null,
+                    'failure_message' => null,
+                ])->save();
+            } else {
+                $attempt->forceFill(['challenges' => $challenges])->save();
+            }
+
+            return [
+                'status' => $allValid ? 'valid' : 'pending',
+                'valid' => array_values(array_unique($valid)),
+                'pending' => array_values(array_unique($pending)),
+            ];
+        } catch (Throwable $exception) {
+            $attempt->forceFill([
+                'status' => CertificateAcmeAttemptStatus::Failed,
+                'failure_code' => 'authorization_validation_failed',
+                'failure_message' => $exception->getMessage(),
+                'completed_at' => now(),
+            ])->save();
+
+            throw $exception;
+        }
+    }
+
+    private function isHttpsUrl(mixed $url): bool
+    {
+        return is_string($url)
+            && filter_var($url, FILTER_VALIDATE_URL) !== false
+            && parse_url($url, PHP_URL_SCHEME) === 'https';
+    }
+}

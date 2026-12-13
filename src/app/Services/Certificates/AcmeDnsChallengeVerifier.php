@@ -40,15 +40,22 @@ class AcmeDnsChallengeVerifier
                 throw new RuntimeException('The ACME attempt does not contain prepared DNS challenges.');
             }
 
-            $pending = array_values(array_filter(
-                $challenges,
-                fn (mixed $challenge): bool => is_array($challenge)
-                    && ($challenge['status'] ?? null) === 'pending',
-            ));
-
             $verified = [];
 
-            foreach ($pending as $challenge) {
+            foreach ($challenges as $index => $challenge) {
+                if (! is_array($challenge)) {
+                    throw new RuntimeException('The ACME attempt contains an invalid DNS challenge.');
+                }
+
+                if (($challenge['status'] ?? null) === 'verified') {
+                    $verified[] = $challenge['record_name'];
+                    continue;
+                }
+
+                if (($challenge['status'] ?? null) !== 'pending') {
+                    continue;
+                }
+
                 $recordName = $challenge['record_name'] ?? null;
                 $expectedValue = $challenge['value'] ?? null;
 
@@ -67,14 +74,17 @@ class AcmeDnsChallengeVerifier
                     );
                 }
 
+                $challenges[$index]['status'] = 'verified';
                 $verified[] = $recordName;
             }
 
-            if ($pending === []) {
+            if ($verified === []) {
                 throw new RuntimeException('The ACME attempt has no pending DNS challenges to verify.');
             }
 
-            return $verified;
+            $attempt->forceFill(['challenges' => $challenges])->save();
+
+            return array_values(array_unique($verified));
         } catch (Throwable $exception) {
             $attempt->forceFill([
                 'status' => CertificateAcmeAttemptStatus::Failed,
