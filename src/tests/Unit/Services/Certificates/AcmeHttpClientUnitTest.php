@@ -81,8 +81,7 @@ class AcmeHttpClientUnitTest extends TestCase
 
         $this->assertSame(201, $response->status());
 
-        Http::assertSent(fn (Request $request): bool =>
-            $request->url() === 'https://acme.example/new-account'
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://acme.example/new-account'
             && $request->hasHeader('Content-Type', 'application/jose+json')
             && is_string($request->body())
             && isset(json_decode($request->body(), true, flags: JSON_THROW_ON_ERROR)['signature'])
@@ -108,8 +107,7 @@ class AcmeHttpClientUnitTest extends TestCase
                 'type' => 'urn:ietf:params:acme:error:badNonce',
                 'detail' => 'The nonce was rejected.',
             ], 400, ['Replay-Nonce' => 'nonce-2'])
-            ->push('', 200, ['Replay-Nonce' => 'nonce-3'])
-            ->push(['status' => 'valid'], 201, ['Replay-Nonce' => 'nonce-4']);
+            ->push(['status' => 'valid'], 201, ['Replay-Nonce' => 'nonce-3']);
 
         $response = app(AcmeHttpClient::class)->signedPost(
             url: 'https://acme.example/new-account',
@@ -118,7 +116,7 @@ class AcmeHttpClientUnitTest extends TestCase
         );
 
         $this->assertSame(201, $response->status());
-        Http::assertSentCount(5);
+        Http::assertSentCount(4);
     }
 
     public function test_it_fails_when_nonce_response_has_no_replay_nonce_header(): void
