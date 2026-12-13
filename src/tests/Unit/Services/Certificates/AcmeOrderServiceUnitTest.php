@@ -176,12 +176,14 @@ class AcmeOrderServiceUnitTest extends TestCase
      */
     private function createPendingRequestAndAccount(): array
     {
-        $profile = CertificateProfile::query()->create([
-            'identifier' => 'tech-bench-web',
-            'name' => 'Tech Bench Web',
-            'consumer' => 'nginx',
-            'renewal_enabled' => false,
-        ]);
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            [
+                'name' => 'Tech Bench Web',
+                'consumer' => 'nginx',
+                'renewal_enabled' => false,
+            ],
+        );
 
         $request = CertificateRequest::query()->create([
             'profile_id' => $profile->profile_id,
