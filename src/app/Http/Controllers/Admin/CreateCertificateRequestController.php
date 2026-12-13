@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Http\\Requests\\Admin\\CreateCertificateRequest;
-use App\\Models\\CertificateProfile;
-use App\\Services\\Certificates\\CertificateCsrService;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Validation\\ValidationException;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CreateCertificateRequest;
+use App\Models\CertificateProfile;
+use App\Services\Certificates\CertificateCsrService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 class CreateCertificateRequestController extends Controller
