@@ -18,5 +18,7 @@ return [
         'dns_verification_delay_ms' => (int) env('ACME_DNS_VERIFICATION_DELAY_MS', 2000),
         'authorization_poll_attempts' => (int) env('ACME_AUTHORIZATION_POLL_ATTEMPTS', 3),
         'authorization_poll_delay_ms' => (int) env('ACME_AUTHORIZATION_POLL_DELAY_MS', 1500),
+        'order_poll_attempts' => (int) env('ACME_ORDER_POLL_ATTEMPTS', 3),
+        'order_poll_delay_ms' => (int) env('ACME_ORDER_POLL_DELAY_MS', 1500),
     ],
 ];
