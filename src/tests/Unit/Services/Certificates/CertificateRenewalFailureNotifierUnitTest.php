@@ -1,21 +1,21 @@
 <?php
 
-namespace Tests\\Unit\\Services\\Certificates;
+namespace Tests\Unit\Services\Certificates;
 
-use App\\Enums\\CertificateAcmeAttemptStatus;
-use App\\Enums\\CertificateAcmeChallengeType;
-use App\\Enums\\CertificateKeyAlgorithm;
-use App\\Enums\\CertificateRequestStatus;
-use App\\Enums\\CertificateSource;
-use App\\Enums\\CertificateStatus;
-use App\\Models\\Certificate;
-use App\\Models\\CertificateAcmeAccount;
-use App\\Models\\CertificateAcmeAttempt;
-use App\\Models\\CertificateProfile;
-use App\\Models\\CertificateRequest;
-use App\\Services\\Certificates\\CertificateRenewalFailureNotifier;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateKeyAlgorithm;
+use App\Enums\CertificateRequestStatus;
+use App\Enums\CertificateSource;
+use App\Enums\CertificateStatus;
+use App\Models\Certificate;
+use App\Models\CertificateAcmeAccount;
+use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateProfile;
+use App\Models\CertificateRequest;
+use App\Services\Certificates\CertificateRenewalFailureNotifier;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class CertificateRenewalFailureNotifierUnitTest extends TestCase
 {
