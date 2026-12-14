@@ -171,6 +171,22 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
         $this->assertSame('authorization_validation_failed', $attempt->fresh()->failure_code);
     }
 
+    public function test_it_does_not_allow_dns_challenges_to_skip_dns_verification_with_ready_status(): void
+    {
+        [$attempt] = $this->createAttempt([
+            $this->challenge('https://acme.example/authz/1', 'https://acme.example/challenge/1', 'ready', 'example.com'),
+        ]);
+
+        try {
+            app(AcmeAuthorizationService::class)->acknowledgeAndCheck($attempt);
+            $this->fail('Expected a DNS challenge marked ready to be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('must be ready or verified', $exception->getMessage());
+        }
+
+        $this->assertSame(CertificateAcmeAttemptStatus::Failed, $attempt->fresh()->status);
+    }
+
     public function test_it_fails_the_attempt_when_the_acme_server_rejects_authorization(): void
     {
         [$attempt] = $this->createAttempt([

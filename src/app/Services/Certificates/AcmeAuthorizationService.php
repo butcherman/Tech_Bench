@@ -3,6 +3,7 @@
 namespace App\Services\Certificates;
 
 use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
 use App\Models\CertificateAcmeAttempt;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Crypt;
@@ -39,8 +40,12 @@ class AcmeAuthorizationService
                 throw new RuntimeException('The ACME attempt does not contain prepared challenges.');
             }
 
+            $allowedStatuses = $attempt->challenge_type === CertificateAcmeChallengeType::Http01
+                ? ['valid', 'ready', 'acknowledged']
+                : ['valid', 'verified', 'acknowledged'];
+
             foreach ($challenges as $challenge) {
-                if (! is_array($challenge) || ! in_array($challenge['status'] ?? null, ['valid', 'ready', 'verified', 'acknowledged'], true)) {
+                if (! is_array($challenge) || ! in_array($challenge['status'] ?? null, $allowedStatuses, true)) {
                     throw new RuntimeException('Every challenge must be ready or verified before it can be acknowledged.');
                 }
             }

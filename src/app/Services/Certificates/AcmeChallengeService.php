@@ -154,7 +154,7 @@ class AcmeChallengeService
 
         $pending = array_values(array_filter(
             $prepared,
-            fn (array $challenge): bool => ($challenge['status'] ?? null) === 'pending',
+            fn (array $challenge): bool => in_array($challenge['status'] ?? null, ['pending', 'ready'], true),
         ));
         $first = $pending[0] ?? null;
 

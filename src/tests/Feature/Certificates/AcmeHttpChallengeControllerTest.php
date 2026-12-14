@@ -39,6 +39,24 @@ class AcmeHttpChallengeControllerTest extends TestCase
         $this->assertSame(CertificateAcmeAttemptStatus::PendingChallenge, $attempt->fresh()->status);
     }
 
+    public function test_it_continues_serving_an_acknowledged_http_challenge_while_acme_validates_it(): void
+    {
+        $this->createAttempt(
+            CertificateAcmeChallengeType::Http01,
+            CertificateAcmeAttemptStatus::PendingChallenge,
+            [[
+                'status' => 'acknowledged',
+                'token' => 'acknowledged_token',
+                'path' => '/.well-known/acme-challenge/acknowledged_token',
+                'value' => 'acknowledged_token.expected-thumbprint',
+            ]],
+        );
+
+        $this->get('/.well-known/acme-challenge/acknowledged_token')
+            ->assertOk()
+            ->assertContent('acknowledged_token.expected-thumbprint');
+    }
+
     public function test_it_does_not_serve_unknown_or_non_pending_challenges(): void
     {
         $this->createAttempt(
