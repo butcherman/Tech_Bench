@@ -4,6 +4,7 @@ namespace App\Services\Certificates;
 
 use App\Enums\CertificateAcmeAttemptStatus;
 use App\Models\CertificateAcmeAttempt;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -81,7 +82,7 @@ class AcmeAuthorizationService
                 );
 
                 if (! $response->successful()) {
-                    throw new RuntimeException('ACME challenge acknowledgement failed with HTTP '.$response->status().'.');
+                    throw new RuntimeException($this->acmeFailureMessage('ACME challenge acknowledgement', $response));
                 }
 
                 $challenges[$index]['status'] = 'acknowledged';
@@ -116,7 +117,7 @@ class AcmeAuthorizationService
                     );
 
                     if (! $response->successful()) {
-                        throw new RuntimeException('ACME authorization check failed with HTTP '.$response->status().'.');
+                        throw new RuntimeException($this->acmeFailureMessage('ACME authorization check', $response));
                     }
 
                     $authorizationStatus = $response->json('status');
@@ -174,6 +175,56 @@ class AcmeAuthorizationService
 
             throw $exception;
         }
+    }
+
+
+    /**
+     * Preserve the ACME problem document so failures include the CA's reason.
+     */
+    private function acmeFailureMessage(string $operation, Response $response): string
+    {
+        $problem = $response->json();
+        $details = [];
+
+        if (is_array($problem)) {
+            if (is_string($problem['type'] ?? null) && $problem['type'] !== '') {
+                $details[] = 'type '.$problem['type'];
+            }
+
+            if (is_string($problem['detail'] ?? null) && $problem['detail'] !== '') {
+                $details[] = $problem['detail'];
+            }
+
+            foreach ($problem['subproblems'] ?? [] as $subproblem) {
+                if (! is_array($subproblem)) {
+                    continue;
+                }
+
+                $subproblemDetails = [];
+
+                if (is_array($subproblem['identifier'] ?? null) && is_string($subproblem['identifier']['value'] ?? null)) {
+                    $subproblemDetails[] = $subproblem['identifier']['value'];
+                }
+
+                if (is_string($subproblem['type'] ?? null) && $subproblem['type'] !== '') {
+                    $subproblemDetails[] = 'type '.$subproblem['type'];
+                }
+
+                if (is_string($subproblem['detail'] ?? null) && $subproblem['detail'] !== '') {
+                    $subproblemDetails[] = $subproblem['detail'];
+                }
+
+                if ($subproblemDetails !== []) {
+                    $details[] = implode(': ', $subproblemDetails);
+                }
+            }
+        }
+
+        $message = $operation.' failed with HTTP '.$response->status().'.';
+
+        return $details === []
+            ? $message
+            : $message.' ACME error: '.implode('; ', $details);
     }
 
     private function isHttpsUrl(mixed $url): bool

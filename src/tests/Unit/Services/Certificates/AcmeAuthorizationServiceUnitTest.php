@@ -63,6 +63,46 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
         $this->assertSame('valid', $attempt->fresh()->challenges[1]['status']);
     }
 
+
+    public function test_it_includes_the_acme_problem_details_when_challenge_acknowledgement_is_rejected(): void
+    {
+        [$attempt] = $this->createAttempt([
+            $this->challenge('https://acme.example/authz/1', 'https://acme.example/challenge/1', 'verified', 'example.com'),
+        ]);
+
+        Http::fakeSequence()
+            ->push([
+                'newNonce' => 'https://acme.example/new-nonce',
+                'newAccount' => 'https://acme.example/new-account',
+                'newOrder' => 'https://acme.example/new-order',
+            ])
+            ->push('', 200, ['Replay-Nonce' => 'nonce-1'])
+            ->push([
+                'type' => 'urn:ietf:params:acme:error:unauthorized',
+                'detail' => 'The client lacks sufficient authorization.',
+                'subproblems' => [
+                    [
+                        'type' => 'urn:ietf:params:acme:error:dns',
+                        'detail' => 'Incorrect TXT record value.',
+                        'identifier' => ['type' => 'dns', 'value' => 'example.com'],
+                    ],
+                ],
+            ], 400, ['Replay-Nonce' => 'nonce-2']);
+
+        try {
+            app(AcmeAuthorizationService::class)->acknowledgeAndCheck($attempt);
+            $this->fail('Expected the ACME challenge acknowledgement to be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('HTTP 400', $exception->getMessage());
+            $this->assertStringContainsString('urn:ietf:params:acme:error:unauthorized', $exception->getMessage());
+            $this->assertStringContainsString('The client lacks sufficient authorization.', $exception->getMessage());
+            $this->assertStringContainsString('example.com: type urn:ietf:params:acme:error:dns: Incorrect TXT record value.', $exception->getMessage());
+        }
+
+        $this->assertSame(CertificateAcmeAttemptStatus::Failed, $attempt->fresh()->status);
+        $this->assertStringContainsString('Incorrect TXT record value.', $attempt->fresh()->failure_message);
+    }
+
     public function test_it_leaves_pending_authorizations_resumable_after_bounded_polling(): void
     {
         [$attempt] = $this->createAttempt([
