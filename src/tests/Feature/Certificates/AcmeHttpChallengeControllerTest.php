@@ -31,9 +31,9 @@ class AcmeHttpChallengeControllerTest extends TestCase
 
         $this->get('/.well-known/acme-challenge/token_123')
             ->assertOk()
-            ->assertExactContent('token_123.expected-thumbprint')
+            ->assertContent('token_123.expected-thumbprint')
             ->assertHeader('Content-Type', 'text/plain; charset=utf-8')
-            ->assertHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+            ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
 
         $this->assertGuest();
         $this->assertSame(CertificateAcmeAttemptStatus::PendingChallenge, $attempt->fresh()->status);
