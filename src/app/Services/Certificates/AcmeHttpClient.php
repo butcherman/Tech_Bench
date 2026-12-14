@@ -69,11 +69,11 @@ class AcmeHttpClient
      * A badNonce response is retried once with a fresh Replay-Nonce. Other
      * ACME responses are returned to the caller for operation-specific handling.
      *
-     * @param array<string, mixed>|null $payload
+     * @param array<string, mixed>|object|null $payload
      */
     public function signedPost(
         string $url,
-        ?array $payload,
+        array|object|null $payload,
         string $privateKeyPem,
         ?string $accountUrl = null,
     ): Response {

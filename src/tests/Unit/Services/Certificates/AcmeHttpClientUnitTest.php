@@ -88,6 +88,47 @@ class AcmeHttpClientUnitTest extends TestCase
         );
     }
 
+
+    public function test_it_encodes_an_empty_object_payload_as_json_object(): void
+    {
+        $key = openssl_pkey_new([
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+            'private_key_bits' => 2048,
+        ]);
+        openssl_pkey_export($key, $privateKeyPem);
+
+        Http::fakeSequence()
+            ->push([
+                'newNonce' => 'https://acme.example/new-nonce',
+                'newAccount' => 'https://acme.example/new-account',
+                'newOrder' => 'https://acme.example/new-order',
+            ])
+            ->push('', 200, ['Replay-Nonce' => 'nonce-1'])
+            ->push(['status' => 'pending'], 200, ['Replay-Nonce' => 'nonce-2']);
+
+        $response = app(AcmeHttpClient::class)->signedPost(
+            url: 'https://acme.example/challenge/123',
+            payload: (object) [],
+            privateKeyPem: $privateKeyPem,
+            accountUrl: 'https://acme.example/acct/123',
+        );
+
+        $this->assertSame(200, $response->status());
+
+        Http::assertSent(function (Request $request): bool {
+            if ($request->url() !== 'https://acme.example/challenge/123') {
+                return false;
+            }
+
+            $jws = json_decode($request->body(), true, flags: JSON_THROW_ON_ERROR);
+            $encodedPayload = $jws['payload'] ?? '';
+            $encodedPayload .= str_repeat('=', (4 - strlen($encodedPayload) % 4) % 4);
+            $decodedPayload = base64_decode(strtr($encodedPayload, '-_', '+/'), true);
+
+            return $decodedPayload === '{}';
+        });
+    }
+
     public function test_it_retries_a_bad_nonce_response_once(): void
     {
         $key = openssl_pkey_new([

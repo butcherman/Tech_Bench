@@ -76,7 +76,7 @@ class AcmeAuthorizationService
 
                 $response = $this->client->signedPost(
                     url: $challengeUrl,
-                    payload: [],
+                    payload: (object) [],
                     privateKeyPem: $privateKeyPem,
                     accountUrl: $account->account_url,
                 );
