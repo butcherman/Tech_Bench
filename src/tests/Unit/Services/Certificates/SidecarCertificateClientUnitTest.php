@@ -126,6 +126,52 @@ class SidecarCertificateClientUnitTest extends TestCase
         app(SidecarCertificateClient::class)->install($this->certificate, 'private-key-pem');
     }
 
+
+    public function test_it_returns_the_live_nginx_certificate_fingerprint(): void
+    {
+        Http::fake([
+            '*' => Http::response([
+                'target' => 'tech-bench-web',
+                'fingerprint' => $this->fingerprint,
+            ]),
+        ]);
+
+        $result = app(SidecarCertificateClient::class)->liveFingerprint('portal.example.test');
+
+        $this->assertSame($this->fingerprint, $result);
+        Http::assertSent(fn (Request $request): bool =>
+            strtolower($request->url()) === 'http://dockermanager:8080/api/certificates/tech-bench-web/fingerprint?server_name=portal.example.test'
+            && $request->hasHeader('Authorization', 'Bearer test-sidecar-api-key')
+        );
+    }
+
+    public function test_it_rejects_invalid_live_verification_hostnames_without_calling_sidecar(): void
+    {
+        Http::fake();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('verification hostname is invalid');
+
+        app(SidecarCertificateClient::class)->liveFingerprint('https://attacker.example.test/path');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_it_rejects_an_unexpected_live_fingerprint_response(): void
+    {
+        Http::fake([
+            '*' => Http::response([
+                'target' => 'another-target',
+                'fingerprint' => str_repeat('a', 64),
+            ]),
+        ]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('unexpected live-certificate response');
+
+        app(SidecarCertificateClient::class)->liveFingerprint('portal.example.test');
+    }
+
     public function test_it_requires_a_configured_api_key(): void
     {
         config(['certificate-management.sidecar.api_key' => null]);

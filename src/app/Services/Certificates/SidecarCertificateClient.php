@@ -80,6 +80,69 @@ class SidecarCertificateClient
         ];
     }
 
+
+    /**
+     * Retrieve the SHA-256 fingerprint currently presented by the live NGINX
+     * endpoint. This is used to reconcile Tech Bench state after an interrupted
+     * database activation.
+     */
+    public function liveFingerprint(string $serverName): string
+    {
+        if (
+            $serverName === '' ||
+            strlen($serverName) > 253 ||
+            ! preg_match('/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/i', $serverName)
+        ) {
+            throw new RuntimeException('The certificate verification hostname is invalid.');
+        }
+
+        $baseUrl = rtrim((string) config('certificate-management.sidecar.url'), '/');
+        $apiKey = config('certificate-management.sidecar.api_key');
+
+        if ($baseUrl === '' || ! filter_var($baseUrl, FILTER_VALIDATE_URL)) {
+            throw new RuntimeException('The Sidecar API URL is not configured correctly.');
+        }
+
+        if (! is_string($apiKey) || $apiKey === '') {
+            throw new RuntimeException('The Sidecar API key is not configured.');
+        }
+
+        try {
+            $response = Http::baseUrl($baseUrl)
+                ->withToken($apiKey)
+                ->acceptJson()
+                ->connectTimeout((int) config('certificate-management.sidecar.connect_timeout', 5))
+                ->timeout((int) config('certificate-management.sidecar.timeout', 10))
+                ->get('/api/certificates/'.self::TARGET.'/fingerprint', [
+                    'server_name' => $serverName,
+                ]);
+        } catch (\\Throwable $exception) {
+            throw new RuntimeException(
+                'Unable to communicate with the Sidecar live-certificate verification API.',
+                previous: $exception,
+            );
+        }
+
+        if (! $response->successful()) {
+            throw new RuntimeException(
+                'Sidecar live-certificate verification failed with HTTP '.$response->status().'.',
+            );
+        }
+
+        $result = $response->json();
+
+        if (
+            ! is_array($result) ||
+            ($result['target'] ?? null) !== self::TARGET ||
+            ! is_string($result['fingerprint'] ?? null) ||
+            ! preg_match('/^[a-f0-9]{64}$/i', $result['fingerprint'])
+        ) {
+            throw new RuntimeException('The Sidecar API returned an unexpected live-certificate response.');
+        }
+
+        return strtolower($result['fingerprint']);
+    }
+
     private function certificateFingerprint(string $certificateBundle): string
     {
         if (! preg_match(
