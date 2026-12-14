@@ -1,0 +1,150 @@
+<?php
+
+namespace App\\Services\\Certificates;
+
+use App\\Enums\\CertificateAcmeAttemptStatus;
+use App\\Enums\\CertificateAcmeChallengeType;
+use App\\Models\\CertificateAcmeAttempt;
+use App\\Models\\CertificateProfile;
+use Illuminate\\Support\\Facades\\Log;
+use Throwable;
+
+class CertificateRenewalHttpAcmeProcessor
+{
+    public function __construct(
+        private readonly AcmeHttpChallengeVerifier $httpVerifier,
+        private readonly AcmeAuthorizationService $authorizations,
+        private readonly AcmeFinalizationService $finalization,
+    ) {}
+
+    /**
+     * Advance HTTP-01 renewal attempts using bounded ACME polling.
+     *
+     * @return array{issued: int, waiting: int, failed: int}
+     */
+    public function process(): array
+    {
+        $results = ['issued' => 0, 'waiting' => 0, 'failed' => 0];
+
+        if (! config('certificate-management.acme.enabled')) {
+            return $results;
+        }
+
+        $profile = CertificateProfile::query()
+            ->where('identifier', 'tech-bench-web')
+            ->first();
+
+        if (! $profile) {
+            return $results;
+        }
+
+        $profile->acmeAttempts()
+            ->where('challenge_type', CertificateAcmeChallengeType::Http01)
+            ->whereIn('status', [
+                CertificateAcmeAttemptStatus::PendingChallenge,
+                CertificateAcmeAttemptStatus::Processing,
+            ])
+            ->whereHas('certificateRequest', fn ($query) => $query->whereNotNull('renewal_of_certificate_id'))
+            ->with('certificateRequest')
+            ->orderBy('attempt_id')
+            ->chunkById(50, function ($attempts) use (&$results): void {
+                foreach ($attempts as $attempt) {
+                    try {
+                        if ($attempt->status === CertificateAcmeAttemptStatus::PendingChallenge) {
+                            if ($attempt->expires_at && $attempt->expires_at->isPast()) {
+                                $attempt->forceFill([
+                                    'status' => CertificateAcmeAttemptStatus::Failed,
+                                    'failure_code' => 'http_challenge_expired',
+                                    'failure_message' => 'The HTTP-01 challenge expired before validation.',
+                                    'completed_at' => now(),
+                                ])->save();
+
+                                $this->recordEvent($attempt, 'certificate.renewal_acme_failed', 'failed');
+                                $results['failed']++;
+
+                                continue;
+                            }
+
+                            if (! $this->httpVerifier->verify($attempt)) {
+                                $results['waiting']++;
+
+                                continue;
+                            }
+
+                            $authorization = $this->authorizations->acknowledgeAndCheck($attempt->fresh());
+
+                            if ($authorization['status'] !== 'valid') {
+                                $results['waiting']++;
+
+                                continue;
+                            }
+
+                            $attempt->refresh();
+                        }
+
+                        if ($attempt->status !== CertificateAcmeAttemptStatus::Processing) {
+                            $results['waiting']++;
+
+                            continue;
+                        }
+
+                        $result = $this->finalization->finalize($attempt);
+
+                        if ($result['status'] === 'issued') {
+                            $this->recordEvent($attempt, 'certificate.renewal_acme_issued', 'issued', [
+                                'issued_certificate_id' => $result['certificate']?->certificate_id,
+                            ]);
+                            $results['issued']++;
+                        } else {
+                            $results['waiting']++;
+                        }
+                    } catch (Throwable $exception) {
+                        Log::warning('Unable to advance HTTP-01 certificate renewal.', [
+                            'attempt_id' => $attempt->attempt_id,
+                            'request_id' => $attempt->request_id,
+                            'exception' => $exception,
+                        ]);
+
+                        if ($attempt->fresh()->status === CertificateAcmeAttemptStatus::Failed) {
+                            $this->recordEvent($attempt, 'certificate.renewal_acme_failed', 'failed', [
+                                'failure_message' => $attempt->fresh()->failure_message,
+                            ]);
+                            $results['failed']++;
+                        } else {
+                            $results['waiting']++;
+                        }
+                    }
+                }
+            }, 'attempt_id');
+
+        return $results;
+    }
+
+    private function recordEvent(
+        CertificateAcmeAttempt $attempt,
+        string $eventType,
+        string $status,
+        array $metadata = [],
+    ): void {
+        $request = $attempt->certificateRequest;
+
+        if (! $request || ! $request->renewal_of_certificate_id) {
+            return;
+        }
+
+        $attempt->profile->events()->create([
+            'certificate_id' => $request->renewal_of_certificate_id,
+            'request_id' => $request->request_id,
+            'event_type' => $eventType,
+            'status' => $status,
+            'message' => $status === 'issued'
+                ? 'The ACME renewal certificate was issued and imported; it has not been installed.'
+                : 'The ACME renewal attempt failed.',
+            'metadata' => [
+                'attempt_id' => $attempt->attempt_id,
+                'challenge_type' => $attempt->challenge_type->value,
+                ...$metadata,
+            ],
+        ]);
+    }
+}

@@ -24,5 +24,7 @@ return [
         'authorization_poll_delay_ms' => (int) env('ACME_AUTHORIZATION_POLL_DELAY_MS', 1500),
         'order_poll_attempts' => (int) env('ACME_ORDER_POLL_ATTEMPTS', 3),
         'order_poll_delay_ms' => (int) env('ACME_ORDER_POLL_DELAY_MS', 1500),
+        'http_challenge_connect_timeout' => (int) env('ACME_HTTP_CHALLENGE_CONNECT_TIMEOUT', 5),
+        'http_challenge_timeout' => (int) env('ACME_HTTP_CHALLENGE_TIMEOUT', 10),
     ],
 ];
