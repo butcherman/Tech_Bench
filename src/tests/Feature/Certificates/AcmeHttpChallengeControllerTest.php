@@ -1,16 +1,16 @@
 <?php
 
-namespace Tests\\Feature\\Certificates;
+namespace Tests\Feature\Certificates;
 
-use App\\Enums\\CertificateAcmeAttemptStatus;
-use App\\Enums\\CertificateAcmeChallengeType;
-use App\\Enums\\CertificateKeyAlgorithm;
-use App\\Models\\CertificateAcmeAccount;
-use App\\Models\\CertificateAcmeAttempt;
-use App\\Models\\CertificateProfile;
-use App\\Models\\CertificateRequest;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateKeyAlgorithm;
+use App\Models\CertificateAcmeAccount;
+use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateProfile;
+use App\Models\CertificateRequest;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class AcmeHttpChallengeControllerTest extends TestCase
 {

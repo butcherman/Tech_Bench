@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Http\\Controllers\\Certificates;
+namespace App\Http\Controllers\Certificates;
 
-use App\\Enums\\CertificateAcmeAttemptStatus;
-use App\\Enums\\CertificateAcmeChallengeType;
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\CertificateAcmeAttempt;
-use Illuminate\\Http\\Response;
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Http\Controllers\Controller;
+use App\Models\CertificateAcmeAttempt;
+use Illuminate\Http\Response;
 
 class AcmeHttpChallengeController extends Controller
 {
