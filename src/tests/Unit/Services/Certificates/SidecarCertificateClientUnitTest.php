@@ -30,7 +30,9 @@ class SidecarCertificateClientUnitTest extends TestCase
         ]);
         $csr = openssl_csr_new(['commonName' => 'portal.example.test'], $key);
         $signed = openssl_csr_sign($csr, null, $key, 30);
-        openssl_x509_export($signed, $this->certificate);
+        $certificatePem = '';
+        openssl_x509_export($signed, $certificatePem);
+        $this->certificate = $certificatePem;
         $this->fingerprint = strtolower(openssl_x509_fingerprint($signed, 'sha256'));
     }
 
