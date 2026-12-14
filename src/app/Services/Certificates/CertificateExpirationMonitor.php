@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class CertificateExpirationMonitor
 {
+    public function __construct(private CertificateExpirationNotifier $notifier) {}
+
     public const WARNING_WINDOW_DAYS = 30;
 
     /**
@@ -55,6 +57,7 @@ class CertificateExpirationMonitor
                             $lockedCertificate->update(['status' => CertificateStatus::Expired]);
 
                             if ($event->wasRecentlyCreated) {
+                                $this->notifier->notify($lockedCertificate, $event);
                                 $results['expired']++;
                             }
 
@@ -76,6 +79,7 @@ class CertificateExpirationMonitor
                         );
 
                         if ($event->wasRecentlyCreated) {
+                            $this->notifier->notify($lockedCertificate, $event);
                             $results['warnings']++;
                         }
                     });
