@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Services\\Certificates;
+namespace App\Services\Certificates;
 
-use App\\Enums\\CertificateAcmeAttemptStatus;
-use App\\Enums\\CertificateAcmeChallengeType;
-use App\\Models\\CertificateAcmeAttempt;
-use Illuminate\\Support\\Facades\\Http;
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Models\CertificateAcmeAttempt;
+use Illuminate\Support\Facades\Http;
 use Throwable;
 
 class AcmeHttpChallengeVerifier

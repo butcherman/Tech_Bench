@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Services\\Certificates;
+namespace App\Services\Certificates;
 
-use App\\Enums\\CertificateAcmeAttemptStatus;
-use App\\Enums\\CertificateAcmeChallengeType;
-use App\\Models\\CertificateAcmeAttempt;
-use App\\Models\\CertificateProfile;
-use Illuminate\\Support\\Facades\\Log;
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateProfile;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class CertificateRenewalHttpAcmeProcessor

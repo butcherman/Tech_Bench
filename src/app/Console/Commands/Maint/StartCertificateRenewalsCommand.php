@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Console\\Commands\\Maint;
+namespace App\Console\Commands\Maint;
 
-use App\\Services\\Certificates\\CertificateRenewalAcmeStarter;
-use Illuminate\\Console\\Command;
+use App\Services\Certificates\CertificateRenewalAcmeStarter;
+use Illuminate\Console\Command;
 
 class StartCertificateRenewalsCommand extends Command
 {

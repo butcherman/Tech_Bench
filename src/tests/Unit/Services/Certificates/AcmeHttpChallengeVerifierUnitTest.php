@@ -1,14 +1,14 @@
 <?php
 
-namespace Tests\\Unit\\Services\\Certificates;
+namespace Tests\Unit\Services\Certificates;
 
-use App\\Enums\\CertificateAcmeAttemptStatus;
-use App\\Enums\\CertificateAcmeChallengeType;
-use App\\Models\\CertificateAcmeAttempt;
-use App\\Services\\Certificates\\AcmeHttpChallengeVerifier;
-use Illuminate\\Support\\Carbon;
-use Illuminate\\Support\\Facades\\Http;
-use Tests\\TestCase;
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Models\CertificateAcmeAttempt;
+use App\Services\Certificates\AcmeHttpChallengeVerifier;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
 
 class AcmeHttpChallengeVerifierUnitTest extends TestCase
 {
