@@ -5,7 +5,6 @@ namespace App\Services\Certificates;
 use App\Models\Certificate;
 use App\Models\CertificateEvent;
 use App\Models\User;
-use App\Models\UserRolePermission;
 use App\Notifications\Certificates\CertificateExpirationNotification;
 use App\Traits\AllowTrait;
 use Illuminate\Support\Facades\Notification;
