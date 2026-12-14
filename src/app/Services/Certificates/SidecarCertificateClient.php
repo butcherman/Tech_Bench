@@ -79,6 +79,7 @@ class SidecarCertificateClient
             'fingerprint' => $expectedFingerprint,
         ];
     }
+
     private function certificateFingerprint(string $certificateBundle): string
     {
         if (! preg_match(
