@@ -65,7 +65,10 @@ class CertificateRenewalHttpAcmeProcessor
                                 continue;
                             }
 
-                            if (! $this->httpVerifier->verify($attempt)) {
+                            if (
+                                config('certificate-management.acme.http_challenge_preflight_enabled', false) &&
+                                ! $this->httpVerifier->verify($attempt)
+                            ) {
                                 $results['waiting']++;
 
                                 continue;
