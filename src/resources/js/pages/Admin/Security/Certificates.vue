@@ -70,7 +70,7 @@ const csrForm = useForm({
 
 const acmeAccountForm = useForm({ contact_email: "" });
 const acmeOrderForm = useForm({ challenge_type: "dns-01" });
-const acmeAccountFormError = ref<string | null>(null);
+const acmeActionForm = useForm({});
 
 function registerAcmeAccount() {
     acmeAccountForm.post("/administration/certificates/acme/account", {
@@ -81,6 +81,9 @@ function registerAcmeAccount() {
 }
 
 function createAcmeOrder(requestId: number) {
+    acmeOrderForm.clearErrors();
+    acmeActionForm.clearErrors();
+
     acmeOrderForm.post("/administration/certificates/requests/" + requestId + "/acme", {
         errorBag: "acme_error",
         preserveScroll: true,
@@ -88,7 +91,10 @@ function createAcmeOrder(requestId: number) {
 }
 
 function acmeAction(attemptId: number, action: "verify-dns" | "acknowledge" | "finalize") {
-    router.post(
+    acmeOrderForm.clearErrors();
+    acmeActionForm.clearErrors();
+
+    acmeActionForm.post(
         "/administration/certificates/acme/attempts/" + attemptId + "/" + action,
         {},
         { errorBag: "acme_error", preserveScroll: true },
@@ -492,6 +498,14 @@ function deploy(certificate: Certificate) {
             <template v-else>
                 <div class="rounded-md border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
                     DNS-01 requires you to create the requested TXT records with your DNS provider. Tech Bench checks the records only when you click Verify DNS. If verification fails, correct the DNS record and start a new ACME attempt.
+                </div>
+
+                <div
+                    v-if="acmeOrderForm.errors.acme || acmeActionForm.errors.acme"
+                    role="alert"
+                    class="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+                >
+                    {{ acmeOrderForm.errors.acme || acmeActionForm.errors.acme }}
                 </div>
 
                 <div v-if="acmeAccount?.status === 'registered'" class="rounded-md border border-slate-200 p-3">
