@@ -83,7 +83,7 @@ class SidecarCertificateClient
     private function certificateFingerprint(string $certificateBundle): string
     {
         if (! preg_match(
-            '/-----BEGIN CERTIFICATE-----\\s+.+?\\s+-----END CERTIFICATE-----/s',
+            '/-----BEGIN CERTIFICATE-----\s+.+?\s+-----END CERTIFICATE-----/s',
             $certificateBundle,
             $matches,
         )) {
