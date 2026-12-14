@@ -15,6 +15,7 @@ class CertificateRenewalHttpAcmeProcessor
         private readonly AcmeHttpChallengeVerifier $httpVerifier,
         private readonly AcmeAuthorizationService $authorizations,
         private readonly AcmeFinalizationService $finalization,
+        private readonly CertificateRenewalFailureNotifier $failureNotifier,
     ) {}
 
     /**
@@ -60,6 +61,7 @@ class CertificateRenewalHttpAcmeProcessor
                                 ])->save();
 
                                 $this->recordEvent($attempt, 'certificate.renewal_acme_failed', 'failed');
+                                $this->failureNotifier->notifyIfExhausted($attempt->certificateRequest);
                                 $results['failed']++;
 
                                 continue;
@@ -98,6 +100,12 @@ class CertificateRenewalHttpAcmeProcessor
                                 'issued_certificate_id' => $result['certificate']?->certificate_id,
                             ]);
                             $results['issued']++;
+                        } elseif ($attempt->fresh()->status === CertificateAcmeAttemptStatus::Failed) {
+                            $this->recordEvent($attempt, 'certificate.renewal_acme_failed', 'failed', [
+                                'failure_message' => $attempt->fresh()->failure_message,
+                            ]);
+                            $this->failureNotifier->notifyIfExhausted($attempt->certificateRequest);
+                            $results['failed']++;
                         } else {
                             $results['waiting']++;
                         }
@@ -112,6 +120,7 @@ class CertificateRenewalHttpAcmeProcessor
                             $this->recordEvent($attempt, 'certificate.renewal_acme_failed', 'failed', [
                                 'failure_message' => $attempt->fresh()->failure_message,
                             ]);
+                            $this->failureNotifier->notifyIfExhausted($attempt->certificateRequest);
                             $results['failed']++;
                         } else {
                             $results['waiting']++;

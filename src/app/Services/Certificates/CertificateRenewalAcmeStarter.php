@@ -17,6 +17,7 @@ class CertificateRenewalAcmeStarter
         private readonly AcmeOrderService $orders,
         private readonly AcmeChallengeService $challenges,
         private readonly CertificateRenewalAcmeRetryPolicy $retryPolicy,
+        private readonly CertificateRenewalFailureNotifier $failureNotifier,
     ) {}
 
     /**
@@ -119,6 +120,7 @@ class CertificateRenewalAcmeStarter
                             ],
                         ]);
 
+                        $this->failureNotifier->notifyIfExhausted($request);
                         $results['failed']++;
                     }
                 }

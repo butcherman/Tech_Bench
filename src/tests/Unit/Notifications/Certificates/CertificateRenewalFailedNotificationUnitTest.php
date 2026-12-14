@@ -1,0 +1,36 @@
+<?php
+
+namespace Tests\Unit\Notifications\Certificates;
+
+use App\Models\Certificate;
+use App\Models\CertificateEvent;
+use App\Models\CertificateProfile;
+use App\Models\CertificateRequest;
+use App\Notifications\Certificates\CertificateRenewalFailedNotification;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+class CertificateRenewalFailedNotificationUnitTest extends TestCase
+{
+    public function test_it_includes_renewal_failure_details_without_claiming_the_active_certificate_was_replaced(): void
+    {
+        $certificate = new Certificate([
+            'common_name' => 'portal.example.test',
+            'expires_at' => Carbon::parse('2027-01-01 12:00:00'),
+        ]);
+        $request = new CertificateRequest(['common_name' => 'portal.example.test']);
+        $request->setRelation('renewalOf', $certificate);
+        $request->setRelation('profile', new CertificateProfile(['name' => 'Tech Bench Web']));
+
+        $event = new CertificateEvent([
+            'event_type' => 'certificate.renewal_acme_retries_exhausted',
+        ]);
+
+        $notification = new CertificateRenewalFailedNotification($request, $event, 4);
+        $mail = $notification->toMail(new \stdClass());
+
+        $this->assertSame('Automated SSL certificate renewal failed: portal.example.test', $mail->subject);
+        $this->assertContains('ACME attempts: 4', $mail->introLines);
+        $this->assertContains('The automatic retry limit has been reached. The current active certificate has not been replaced.', $mail->introLines);
+    }
+}

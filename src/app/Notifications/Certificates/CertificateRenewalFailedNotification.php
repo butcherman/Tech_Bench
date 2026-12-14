@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Notifications\Certificates;
+
+use App\Models\CertificateEvent;
+use App\Models\CertificateRequest;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+class CertificateRenewalFailedNotification extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(
+        public CertificateRequest $request,
+        public CertificateEvent $event,
+        public int $attemptCount,
+    ) {
+        $this->afterCommit();
+    }
+
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $certificate = $this->request->renewalOf;
+
+        return (new MailMessage)
+            ->subject('Automated SSL certificate renewal failed: '.$this->request->common_name)
+            ->greeting('Certificate renewal failure')
+            ->line('Tech Bench was unable to renew the following SSL certificate automatically.')
+            ->line('Certificate: '.$this->request->common_name)
+            ->line('Current expiration date: '.($certificate?->expires_at?->toDayDateTimeString() ?? 'Unknown'))
+            ->line('ACME attempts: '.$this->attemptCount)
+            ->line('The automatic retry limit has been reached. The current active certificate has not been replaced.')
+            ->line('Please review certificate management in Tech Bench and take corrective action.');
+    }
+}

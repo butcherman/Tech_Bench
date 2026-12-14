@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\Unit\Services\Certificates;
+
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateKeyAlgorithm;
+use App\Enums\CertificateRequestStatus;
+use App\Enums\CertificateSource;
+use App\Enums\CertificateStatus;
+use App\Models\Certificate;
+use App\Models\CertificateAcmeAccount;
+use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateProfile;
+use App\Models\CertificateRequest;
+use App\Services\Certificates\CertificateRenewalFailureNotifier;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CertificateRenewalFailureNotifierUnitTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['certificate-management.renewal.acme_retry_delays_minutes' => [60, 240, 720]]);
+    }
+
+    public function test_it_records_one_terminal_event_after_all_http01_retries_are_exhausted(): void
+    {
+        $request = $this->makeRenewalRequest();
+
+        foreach (range(1, 4) as $number) {
+            $this->makeAttempt($request, CertificateAcmeChallengeType::Http01);
+        }
+
+        $notifier = app(CertificateRenewalFailureNotifier::class);
+
+        $this->assertTrue($notifier->notifyIfExhausted($request));
+        $this->assertFalse($notifier->notifyIfExhausted($request));
+
+        $this->assertDatabaseCount('certificate_events', 1);
+        $this->assertDatabaseHas('certificate_events', [
+            'request_id' => $request->request_id,
+            'event_type' => 'certificate.renewal_acme_retries_exhausted',
+            'status' => 'failed',
+        ]);
+    }
+
+    public function test_it_does_not_record_terminal_failure_before_the_retry_limit(): void
+    {
+        $request = $this->makeRenewalRequest();
+
+        foreach (range(1, 3) as $number) {
+            $this->makeAttempt($request, CertificateAcmeChallengeType::Http01);
+        }
+
+        $this->assertFalse(app(CertificateRenewalFailureNotifier::class)->notifyIfExhausted($request));
+        $this->assertDatabaseCount('certificate_events', 0);
+    }
+
+    public function test_it_does_not_send_automated_failure_notifications_for_dns01_attempts(): void
+    {
+        $request = $this->makeRenewalRequest();
+
+        foreach (range(1, 4) as $number) {
+            $this->makeAttempt($request, CertificateAcmeChallengeType::Dns01);
+        }
+
+        $this->assertFalse(app(CertificateRenewalFailureNotifier::class)->notifyIfExhausted($request));
+        $this->assertDatabaseCount('certificate_events', 0);
+    }
+
+    private function makeRenewalRequest(): CertificateRequest
+    {
+        $profile = CertificateProfile::create([
+            'identifier' => 'tech-bench-web',
+            'name' => 'Tech Bench Web',
+            'consumer' => 'nginx',
+            'renewal_enabled' => true,
+        ]);
+
+        $certificate = Certificate::create([
+            'profile_id' => $profile->profile_id,
+            'source' => CertificateSource::Manual,
+            'status' => CertificateStatus::Active,
+            'common_name' => 'portal.example.test',
+            'sans' => ['portal.example.test'],
+            'fingerprint' => 'original-certificate',
+            'not_before' => now()->subDays(30),
+            'expires_at' => now()->addDays(10),
+            'certificate_path' => 'certificates/test/original.crt',
+            'private_key_path' => 'certificates/test/original.key.enc',
+        ]);
+
+        return CertificateRequest::create([
+            'profile_id' => $profile->profile_id,
+            'renewal_of_certificate_id' => $certificate->certificate_id,
+            'status' => CertificateRequestStatus::Pending,
+            'key_algorithm' => CertificateKeyAlgorithm::Rsa,
+            'key_size' => 2048,
+            'common_name' => 'portal.example.test',
+            'subject' => ['CN' => 'portal.example.test'],
+            'sans' => ['portal.example.test'],
+            'csr_path' => 'certificates/test/renewal.csr',
+            'private_key_path' => 'certificates/test/renewal.key.enc',
+            'requested_at' => now(),
+        ]);
+    }
+
+    private function makeAttempt(
+        CertificateRequest $request,
+        CertificateAcmeChallengeType $challengeType,
+    ): CertificateAcmeAttempt {
+        $account = CertificateAcmeAccount::firstOrCreate(
+            ['directory_hash' => hash('sha256', 'https://acme.example.test/directory')],
+            [
+                'directory_url' => 'https://acme.example.test/directory',
+                'contact_email' => 'admin@example.test',
+                'private_key_path' => 'certificates/acme/account.key.enc',
+                'status' => 'registered',
+                'account_url' => 'https://acme.example.test/account/1',
+            ],
+        );
+
+        return CertificateAcmeAttempt::create([
+            'profile_id' => $request->profile_id,
+            'account_id' => $account->account_id,
+            'request_id' => $request->request_id,
+            'challenge_type' => $challengeType,
+            'status' => CertificateAcmeAttemptStatus::Failed,
+            'identifiers' => ['portal.example.test'],
+            'failure_code' => 'test_failure',
+            'failure_message' => 'Test failure',
+            'completed_at' => now(),
+        ]);
+    }
+}
