@@ -21,6 +21,7 @@ Schedule::command('certificates:check-expiration')->daily()->withoutOverlapping(
 Schedule::command('certificates:plan-renewals')->daily()->withoutOverlapping();
 Schedule::command('certificates:start-renewals')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('certificates:process-http-renewals')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('certificates:reconcile-deployments')->everyFiveMinutes()->withoutOverlapping();
 
 /*
 |-------------------------------------------------------------------------------
