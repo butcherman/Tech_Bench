@@ -10,6 +10,7 @@ return [
 
     'renewal' => [
         'window_days' => (int) env('CERTIFICATE_RENEWAL_WINDOW_DAYS', 30),
+        'acme_retry_delays_minutes' => [60, 240, 720],
     ],
 
     'acme' => [

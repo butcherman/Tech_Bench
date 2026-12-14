@@ -2,6 +2,7 @@
 
 namespace App\Services\Certificates;
 
+use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
 use App\Enums\CertificateRequestStatus;
 use App\Models\CertificateAcmeAttempt;
@@ -15,10 +16,11 @@ class CertificateRenewalAcmeStarter
     public function __construct(
         private readonly AcmeOrderService $orders,
         private readonly AcmeChallengeService $challenges,
+        private readonly CertificateRenewalAcmeRetryPolicy $retryPolicy,
     ) {}
 
     /**
-     * Start ACME orders for pending renewal requests without an existing attempt.
+     * Start ACME orders for eligible renewal requests.
      *
      * @return array{started: int, skipped: int, failed: int}
      */
@@ -47,13 +49,22 @@ class CertificateRenewalAcmeStarter
             ->orderBy('request_id')
             ->chunkById(100, function ($requests) use (&$results): void {
                 foreach ($requests as $request) {
-                    if (CertificateAcmeAttempt::query()->where('request_id', $request->request_id)->exists()) {
+                    $attempts = CertificateAcmeAttempt::query()
+                        ->where('request_id', $request->request_id)
+                        ->orderBy('attempt_id')
+                        ->get();
+
+                    $retryAt = $this->retryPolicy->nextRetryAt($attempts);
+
+                    if (! $retryAt || $retryAt->isFuture()) {
                         $results['skipped']++;
 
                         continue;
                     }
 
                     $challengeType = $this->challengeType($request);
+                    $retryNumber = $attempts->count();
+                    $attempt = null;
 
                     try {
                         $attempt = $this->orders->create($request, $challengeType);
@@ -62,11 +73,16 @@ class CertificateRenewalAcmeStarter
                         $request->profile->events()->create([
                             'request_id' => $request->request_id,
                             'certificate_id' => $request->renewal_of_certificate_id,
-                            'event_type' => 'certificate.renewal_acme_started',
+                            'event_type' => $retryNumber > 0
+                                ? 'certificate.renewal_acme_retry_started'
+                                : 'certificate.renewal_acme_started',
                             'status' => 'pending',
-                            'message' => 'An ACME renewal order was created and its challenges were prepared.',
+                            'message' => $retryNumber > 0
+                                ? 'A scheduled retry created a new ACME renewal order.'
+                                : 'An ACME renewal order was created and its challenges were prepared.',
                             'metadata' => [
                                 'attempt_id' => $attempt->attempt_id,
+                                'attempt_number' => $retryNumber + 1,
                                 'challenge_type' => $challengeType->value,
                                 'customer_action_required' => $challengeType === CertificateAcmeChallengeType::Dns01,
                             ],
@@ -74,8 +90,18 @@ class CertificateRenewalAcmeStarter
 
                         $results['started']++;
                     } catch (Throwable $exception) {
+                        if ($attempt && $attempt->fresh()->status !== CertificateAcmeAttemptStatus::Failed) {
+                            $attempt->forceFill([
+                                'status' => CertificateAcmeAttemptStatus::Failed,
+                                'failure_code' => 'challenge_preparation_failed',
+                                'failure_message' => $exception->getMessage(),
+                                'completed_at' => now(),
+                            ])->save();
+                        }
+
                         Log::warning('Unable to start ACME certificate renewal.', [
                             'request_id' => $request->request_id,
+                            'attempt_id' => $attempt?->attempt_id,
                             'exception' => $exception,
                         ]);
 
@@ -86,6 +112,8 @@ class CertificateRenewalAcmeStarter
                             'status' => 'failed',
                             'message' => 'The ACME renewal order could not be started.',
                             'metadata' => [
+                                'attempt_id' => $attempt?->attempt_id,
+                                'attempt_number' => $retryNumber + 1,
                                 'challenge_type' => $challengeType->value,
                                 'failure_message' => $exception->getMessage(),
                             ],

@@ -19,7 +19,7 @@ Schedule::command('auth:clear-resets')->everyFifteenMinutes();
 Schedule::command('auth:clear-validation-codes')->everyFifteenMinutes();
 Schedule::command('certificates:check-expiration')->daily()->withoutOverlapping();
 Schedule::command('certificates:plan-renewals')->daily()->withoutOverlapping();
-Schedule::command('certificates:start-renewals')->daily()->withoutOverlapping();
+Schedule::command('certificates:start-renewals')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('certificates:process-http-renewals')->everyFiveMinutes()->withoutOverlapping();
 
 /*
@@ -29,7 +29,7 @@ Schedule::command('certificates:process-http-renewals')->everyFiveMinutes()->wit
 */
 // Schedule::job(new CheckSslCertificateJob)->daily();
 // Schedule::job(new CheckAzureCertificateJob)->daily();
-// Schedule::job(new NightlyBackupJob)->dailyAt('03:00');
+// Schedule::job(new NightlyBackupJob)->daily();
 // Schedule::job(new GarbageCollectionJob)->daily();
 
 /*
