@@ -40,8 +40,8 @@ class AcmeAuthorizationService
             }
 
             foreach ($challenges as $challenge) {
-                if (! is_array($challenge) || ! in_array($challenge['status'] ?? null, ['valid', 'verified', 'acknowledged'], true)) {
-                    throw new RuntimeException('Every challenge must be verified before it can be acknowledged.');
+                if (! is_array($challenge) || ! in_array($challenge['status'] ?? null, ['valid', 'ready', 'verified', 'acknowledged'], true)) {
+                    throw new RuntimeException('Every challenge must be ready or verified before it can be acknowledged.');
                 }
             }
 
@@ -64,7 +64,7 @@ class AcmeAuthorizationService
             }
 
             foreach ($challenges as $index => $challenge) {
-                if (($challenge['status'] ?? null) !== 'verified') {
+                if (! in_array($challenge['status'] ?? null, ['ready', 'verified'], true)) {
                     continue;
                 }
 

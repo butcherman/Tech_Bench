@@ -124,7 +124,7 @@ class AcmeChallengeService
                     'authorization_url' => $authorizationUrl,
                     'identifier' => $dnsName,
                     'wildcard' => $wildcard,
-                    'status' => 'pending',
+                    'status' => $attempt->challenge_type === CertificateAcmeChallengeType::Http01 ? 'ready' : 'pending',
                     'challenge_url' => $challenge['url'],
                     'token' => $token,
                     'key_authorization' => $keyAuthorization,

@@ -64,6 +64,31 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
     }
 
 
+    public function test_it_acknowledges_ready_http_challenges_without_dns_verification(): void
+    {
+        [$attempt] = $this->createAttempt([
+            $this->challenge('https://acme.example/authz/1', 'https://acme.example/challenge/1', 'ready', 'example.com'),
+        ], CertificateAcmeChallengeType::Http01);
+
+        Http::fakeSequence()
+            ->push([
+                'newNonce' => 'https://acme.example/new-nonce',
+                'newAccount' => 'https://acme.example/new-account',
+                'newOrder' => 'https://acme.example/new-order',
+            ])
+            ->push('', 200, ['Replay-Nonce' => 'nonce-1'])
+            ->push(['status' => 'pending'], 200, ['Replay-Nonce' => 'nonce-2'])
+            ->push(['status' => 'valid'], 200, ['Replay-Nonce' => 'nonce-3']);
+
+        $result = app(AcmeAuthorizationService::class)->acknowledgeAndCheck($attempt);
+
+        $this->assertSame('valid', $result['status']);
+        $this->assertSame(['example.com'], $result['valid']);
+        $this->assertSame([], $result['pending']);
+        $this->assertSame(CertificateAcmeAttemptStatus::Processing, $attempt->fresh()->status);
+        $this->assertSame('valid', $attempt->fresh()->challenges[0]['status']);
+    }
+
     public function test_it_includes_the_acme_problem_details_when_challenge_acknowledgement_is_rejected(): void
     {
         [$attempt] = $this->createAttempt([
@@ -187,7 +212,7 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
         ];
     }
 
-    private function createAttempt(array $challenges): array
+    private function createAttempt(array $challenges, CertificateAcmeChallengeType $type = CertificateAcmeChallengeType::Dns01): array
     {
         $profile = CertificateProfile::firstOrCreate(
             ['identifier' => 'tech-bench-web'],
@@ -230,7 +255,7 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
             'profile_id' => $profile->profile_id,
             'account_id' => $account->account_id,
             'request_id' => $request->request_id,
-            'challenge_type' => CertificateAcmeChallengeType::Dns01,
+            'challenge_type' => $type,
             'status' => CertificateAcmeAttemptStatus::PendingChallenge,
             'identifiers' => ['example.com', 'www.example.com'],
             'order_url' => 'https://acme.example/order/123',

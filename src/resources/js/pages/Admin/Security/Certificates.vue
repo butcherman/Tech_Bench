@@ -33,7 +33,7 @@ const props = defineProps<{
         commonName: string | null;
         challengeType: string;
         status: string;
-        challenges: { identifier: string | null; status: string; recordName: string | null; value: string | null; expiresAt: string | null }[];
+        challenges: { identifier: string | null; status: string; recordName: string | null; path: string | null; value: string | null; expiresAt: string | null }[];
         failureMessage: string | null;
         expiresAtLabel: string | null;
     }[];
@@ -491,13 +491,14 @@ function deploy(certificate: Certificate) {
             </form>
         </Card>
 
-        <Card title="Let's Encrypt" sub-title="Obtain and renew a publicly trusted certificate using a manual DNS-01 challenge.">
+        <Card title="Let's Encrypt" sub-title="Obtain publicly trusted certificates using HTTP-01 or manual DNS-01 validation.">
             <div v-if="!acmeEnabled" class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 ACME issuance is disabled. Enable it with ACME_ENABLED=true in the application environment before registering an account.
             </div>
             <template v-else>
                 <div class="rounded-md border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
-                    DNS-01 requires you to create the requested TXT records with your DNS provider. Tech Bench checks the records only when you click Verify DNS. If verification fails, correct the DNS record and start a new ACME attempt.
+                    <p><strong>DNS-01:</strong> Create the requested TXT records with your DNS provider. Tech Bench checks them only when you click Verify DNS. If verification fails, correct the record and start a new attempt. DNS-01 supports wildcard certificates.</p>
+                    <p class="mt-2"><strong>HTTP-01:</strong> Your hostname must resolve publicly to this server, and inbound TCP port 80 must reach Tech Bench. The challenge response is served automatically; no DNS TXT record is needed. HTTP-01 does not support wildcard certificates.</p>
                 </div>
 
                 <div
@@ -532,7 +533,14 @@ function deploy(certificate: Certificate) {
 
                 <div class="border-t border-slate-100 pt-3">
                     <h3 class="font-semibold text-slate-800">Start an issuance request</h3>
-                    <p class="mb-3 text-sm text-slate-600">Create a CSR first. Pending requests can be submitted to Let's Encrypt using DNS-01.</p>
+                    <p class="mb-3 text-sm text-slate-600">Create a CSR first, then choose the validation method for the ACME order.</p>
+                    <div v-if="acmeAccount?.status === 'registered' && certificateRequests.some((item) => item.status === 'pending')" class="mb-3 flex flex-col gap-1 sm:max-w-xs">
+                        <label for="acme-challenge-type" class="text-sm font-medium text-slate-700">Challenge type</label>
+                        <select id="acme-challenge-type" v-model="acmeOrderForm.challenge_type" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
+                            <option value="dns-01">DNS-01 (TXT record)</option>
+                            <option value="http-01">HTTP-01 (port 80)</option>
+                        </select>
+                    </div>
                     <div v-if="acmeAccount?.status === 'registered' && certificateRequests.some((item) => item.status === 'pending')" class="overflow-x-auto">
                         <table class="w-full min-w-[620px] text-left text-sm">
                             <thead><tr class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
@@ -546,7 +554,7 @@ function deploy(certificate: Certificate) {
                                     <td class="px-3 py-3 text-xs text-slate-600">{{ item.sans.join(", ") }}</td>
                                     <td class="px-3 py-3 text-right">
                                         <button type="button" :disabled="acmeOrderForm.processing" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" @click="createAcmeOrder(item.id)">
-                                            Create DNS-01 order
+                                            Create {{ acmeOrderForm.challenge_type.toUpperCase() }} order
                                         </button>
                                     </td>
                                 </tr>
@@ -564,7 +572,7 @@ function deploy(certificate: Certificate) {
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <p class="font-semibold text-slate-800">{{ attempt.commonName || "Certificate request" }}</p>
-                                    <p class="text-xs text-slate-500">Attempt #{{ attempt.id }} · DNS-01<span v-if="attempt.expiresAtLabel"> · Expires {{ attempt.expiresAtLabel }}</span></p>
+                                    <p class="text-xs text-slate-500">Attempt #{{ attempt.id }} · {{ attempt.challengeType.toUpperCase() }}<span v-if="attempt.expiresAtLabel"> · Expires {{ attempt.expiresAtLabel }}</span></p>
                                 </div>
                                 <span :class="['rounded-full px-2.5 py-1 text-xs font-semibold', statusClass(attempt.status)]">{{ statusLabel(attempt.status) }}</span>
                             </div>
@@ -575,7 +583,7 @@ function deploy(certificate: Certificate) {
                                         <p class="font-medium text-slate-800">{{ challenge.identifier }}</p>
                                         <span class="text-xs text-slate-500">{{ statusLabel(challenge.status) }}</span>
                                     </div>
-                                    <template v-if="challenge.recordName && challenge.value">
+                                    <template v-if="attempt.challengeType === 'dns-01' && challenge.recordName && challenge.value">
                                         <p class="mt-2 text-xs text-slate-500">Create this DNS TXT record:</p>
                                         <div class="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
                                             <div>
@@ -589,13 +597,20 @@ function deploy(certificate: Certificate) {
                                         </div>
                                         <button type="button" class="mt-2 text-xs font-semibold text-blue-700 hover:text-blue-900" @click="copyText(challenge.value || '')">Copy TXT value</button>
                                     </template>
+                                    <template v-else-if="attempt.challengeType === 'http-01' && challenge.path && challenge.value">
+                                        <p class="mt-2 text-xs text-slate-500">Tech Bench serves this response at the following HTTP URL:</p>
+                                        <p class="mt-1 break-all font-mono text-xs text-slate-800">http://{{ challenge.identifier }}{{ challenge.path }}</p>
+                                        <p class="mt-2 text-xs font-semibold text-slate-600">Expected response body</p>
+                                        <p class="break-all font-mono text-xs text-slate-800">{{ challenge.value }}</p>
+                                        <button type="button" class="mt-2 text-xs font-semibold text-blue-700 hover:text-blue-900" @click="copyText(challenge.value || '')">Copy response</button>
+                                    </template>
                                 </div>
                             </div>
 
                             <p v-if="attempt.failureMessage" class="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">{{ attempt.failureMessage }}</p>
                             <div class="mt-3 flex flex-wrap justify-end gap-2">
-                                <button v-if="attempt.status === 'pending_challenge' && attempt.challenges.length && attempt.challenges.every((challenge) => challenge.status === 'verified' || challenge.status === 'valid' || challenge.status === 'acknowledged')" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'acknowledge')">Ask ACME to validate</button>
-                                <button v-else-if="attempt.status === 'pending_challenge'" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'verify-dns')">Verify DNS</button>
+                                <button v-if="attempt.status === 'pending_challenge' && attempt.challenges.length && attempt.challenges.every((challenge) => challenge.status === 'verified' || challenge.status === 'ready' || challenge.status === 'valid' || challenge.status === 'acknowledged')" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'acknowledge')">Ask ACME to validate</button>
+                                <button v-else-if="attempt.status === 'pending_challenge' && attempt.challengeType === 'dns-01'" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'verify-dns')">Verify DNS</button>
                                 <button v-if="attempt.status === 'processing'" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'finalize')">Check issuance</button>
                             </div>
                         </div>

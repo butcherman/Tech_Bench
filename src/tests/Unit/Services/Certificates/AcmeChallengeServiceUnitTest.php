@@ -80,6 +80,39 @@ class AcmeChallengeServiceUnitTest extends TestCase
         $this->assertSame('token_123', $attempt->fresh()->challenge_token);
     }
 
+    public function test_it_prepares_http_challenges_as_ready_with_the_key_authorization_response(): void
+    {
+        [$attempt] = $this->createAttempt(CertificateAcmeChallengeType::Http01);
+
+        Http::fakeSequence()
+            ->push([
+                'newNonce' => 'https://acme.example/new-nonce',
+                'newAccount' => 'https://acme.example/new-account',
+                'newOrder' => 'https://acme.example/new-order',
+            ])
+            ->push('', 200, ['Replay-Nonce' => 'nonce-1'])
+            ->push([
+                'status' => 'pending',
+                'identifier' => ['type' => 'dns', 'value' => 'example.com'],
+                'challenges' => [[
+                    'type' => 'http-01',
+                    'url' => 'https://acme.example/challenge/1',
+                    'token' => 'http_token_123',
+                ]],
+            ], 200, ['Replay-Nonce' => 'nonce-2']);
+
+        $challenges = app(AcmeChallengeService::class)->prepare($attempt);
+
+        $expectedValue = 'http_token_123.'.$this->expectedThumbprint($attempt->account);
+
+        $this->assertCount(1, $challenges);
+        $this->assertSame('ready', $challenges[0]['status']);
+        $this->assertSame('/.well-known/acme-challenge/http_token_123', $challenges[0]['path']);
+        $this->assertSame($expectedValue, $challenges[0]['value']);
+        $this->assertSame('ready', $attempt->fresh()->challenges[0]['status']);
+        $this->assertSame('/.well-known/acme-challenge/http_token_123', $attempt->fresh()->challenge_path);
+    }
+
     public function test_it_fails_the_attempt_when_the_requested_challenge_is_not_offered(): void
     {
         [$attempt] = $this->createAttempt(CertificateAcmeChallengeType::Http01);

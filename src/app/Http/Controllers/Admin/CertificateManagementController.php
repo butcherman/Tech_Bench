@@ -74,6 +74,7 @@ class CertificateManagementController extends Controller
                             'identifier' => $challenge['identifier'] ?? null,
                             'status' => $challenge['status'] ?? 'pending',
                             'recordName' => $challenge['record_name'] ?? null,
+                            'path' => $challenge['path'] ?? null,
                             'value' => $challenge['value'] ?? null,
                             'expiresAt' => $challenge['expires_at'] ?? null,
                         ]

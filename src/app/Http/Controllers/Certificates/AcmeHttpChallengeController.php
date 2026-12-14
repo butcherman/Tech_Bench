@@ -24,7 +24,7 @@ class AcmeHttpChallengeController extends Controller
             foreach ($attempt->challenges ?? [] as $challenge) {
                 if (
                     ! is_array($challenge) ||
-                    ($challenge['status'] ?? null) !== 'pending' ||
+                    ! in_array($challenge['status'] ?? null, ['pending', 'ready'], true) ||
                     ! is_string($challenge['token'] ?? null) ||
                     ! hash_equals($challenge['token'], $token) ||
                     ($challenge['path'] ?? null) !== '/.well-known/acme-challenge/'.$token ||

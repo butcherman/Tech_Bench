@@ -52,7 +52,7 @@ class AcmeCertificateController extends Controller
         $this->authorize('update', AppSettings::class);
 
         $data = $request->validate([
-            'challenge_type' => ['required', 'in:dns-01'],
+            'challenge_type' => ['required', 'in:dns-01,http-01'],
         ]);
 
         $pendingRequest = $this->certificateRequest($certificateRequest);
@@ -70,7 +70,9 @@ class AcmeCertificateController extends Controller
             ])->errorBag('acme_error');
         }
 
-        return $this->redirectSuccess('The ACME order was created. Publish the displayed DNS TXT records, then verify them.');
+        return $this->redirectSuccess($attempt->challenge_type === CertificateAcmeChallengeType::Dns01
+            ? 'The ACME order was created. Publish the displayed DNS TXT records, then verify them.'
+            : 'The ACME order was created. Ensure public inbound TCP port 80 reaches Tech Bench, then ask ACME to validate the HTTP challenge.');
     }
 
     public function verifyDns(
