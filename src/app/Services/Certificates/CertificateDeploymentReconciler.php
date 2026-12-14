@@ -50,7 +50,7 @@ class CertificateDeploymentReconciler
                     continue;
                 }
 
-                $serverName = $this->verificationHostname($certificate->common_name);
+                $serverName = $this->verificationHostname($certificate);
                 $liveFingerprint = app(SidecarCertificateClient::class)->liveFingerprint($serverName);
 
                 if (
@@ -62,14 +62,14 @@ class CertificateDeploymentReconciler
                     continue;
                 }
 
-                DB::transaction(function () use ($event, $certificate, $liveFingerprint): void {
+                $reconciled = DB::transaction(function () use ($event, $certificate, $liveFingerprint): bool {
                     $lockedCertificate = Certificate::query()
                         ->whereKey($certificate->certificate_id)
                         ->lockForUpdate()
                         ->firstOrFail();
 
                     if (! in_array($lockedCertificate->status, [CertificateStatus::Valid, CertificateStatus::Active], true)) {
-                        return;
+                        return false;
                     }
 
                     $now = now();
@@ -102,9 +102,15 @@ class CertificateDeploymentReconciler
                             'source_event_id' => $event->event_id,
                         ],
                     ]);
+
+                    return true;
                 });
 
-                $results['reconciled']++;
+                if ($reconciled) {
+                    $results['reconciled']++;
+                } else {
+                    $results['pending']++;
+                }
             } catch (Throwable $exception) {
                 $results['failed']++;
 
@@ -119,22 +125,30 @@ class CertificateDeploymentReconciler
         return $results;
     }
 
-    private function verificationHostname(string $commonName): string
+    private function verificationHostname(Certificate $certificate): string
     {
-        $hostname = strtolower(trim($commonName));
+        $names = array_merge($certificate->sans ?? [], [$certificate->common_name]);
 
-        if (str_starts_with($hostname, '*.')) {
-            $hostname = 'certificate-check.'.substr($hostname, 2);
+        foreach ($names as $name) {
+            if (! is_string($name)) {
+                continue;
+            }
+
+            $hostname = strtolower(trim($name));
+
+            if (str_starts_with($hostname, '*.')) {
+                $hostname = 'certificate-check.'.substr($hostname, 2);
+            }
+
+            if (
+                $hostname !== '' &&
+                strlen($hostname) <= 253 &&
+                preg_match('/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/i', $hostname)
+            ) {
+                return $hostname;
+            }
         }
 
-        if (
-            $hostname === '' ||
-            strlen($hostname) > 253 ||
-            ! preg_match('/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/i', $hostname)
-        ) {
-            throw new \RuntimeException('The certificate common name cannot be used for live verification.');
-        }
-
-        return $hostname;
+        throw new \RuntimeException('The certificate does not contain a DNS hostname suitable for live verification.');
     }
 }

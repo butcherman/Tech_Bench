@@ -28,7 +28,7 @@ class CertificateDeploymentReconcilerUnitTest extends TestCase
         $sidecar->shouldReceive('liveFingerprint')
             ->once()
             ->with('portal.example.test')
-            ->andReturn('new-fingerprint');
+            ->andReturn(str_repeat('b', 64));
         $this->instance(SidecarCertificateClient::class, $sidecar);
 
         $result = app(CertificateDeploymentReconciler::class)->reconcile();
@@ -106,7 +106,7 @@ class CertificateDeploymentReconcilerUnitTest extends TestCase
             'status' => $status,
             'common_name' => 'portal.example.test',
             'sans' => ['portal.example.test'],
-            'fingerprint' => $suffix.'-fingerprint',
+            'fingerprint' => $suffix === 'new' ? str_repeat('b', 64) : str_repeat('a', 64),
             'not_before' => now()->subDay(),
             'expires_at' => now()->addDays(30),
             'certificate_path' => "certificates/{$suffix}/certificate.crt",
