@@ -116,7 +116,7 @@ class SidecarCertificateClient
                 ->get('/api/certificates/'.self::TARGET.'/fingerprint', [
                     'server_name' => $serverName,
                 ]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             throw new RuntimeException(
                 'Unable to communicate with the Sidecar live-certificate verification API.',
                 previous: $exception,
