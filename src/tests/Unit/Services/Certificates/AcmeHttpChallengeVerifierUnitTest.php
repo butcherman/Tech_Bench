@@ -24,7 +24,7 @@ class AcmeHttpChallengeVerifierUnitTest extends TestCase
 
     public function test_it_confirms_each_http_challenge_by_matching_the_public_http_response(): void
     {
-        $attempt = $this->attempt([
+        $attempt = $this->createAcmeAttempt([
             $this->challenge('portal.example.com', 'token_one', 'token_one.thumbprint_one'),
             $this->challenge('www.example.com', 'token_two', 'token_two.thumbprint_two'),
         ]);
@@ -41,7 +41,7 @@ class AcmeHttpChallengeVerifierUnitTest extends TestCase
 
     public function test_it_rejects_a_response_with_an_incorrect_key_authorization(): void
     {
-        $attempt = $this->attempt([
+        $attempt = $this->createAcmeAttempt([
             $this->challenge('portal.example.com', 'token_one', 'expected.thumbprint'),
         ]);
 
@@ -54,7 +54,7 @@ class AcmeHttpChallengeVerifierUnitTest extends TestCase
 
     public function test_it_rejects_unreachable_or_non_successful_http_challenges(): void
     {
-        $attempt = $this->attempt([
+        $attempt = $this->createAcmeAttempt([
             $this->challenge('portal.example.com', 'token_one', 'expected.thumbprint'),
         ]);
 
@@ -69,7 +69,7 @@ class AcmeHttpChallengeVerifierUnitTest extends TestCase
     {
         $challenge = $this->challenge('portal.example.com', 'token_one', 'expected.thumbprint');
         $challenge['status'] = 'acknowledged';
-        $attempt = $this->attempt([$challenge]);
+        $attempt = $this->createAcmeAttempt([$challenge]);
 
         Http::fake();
 
@@ -81,18 +81,18 @@ class AcmeHttpChallengeVerifierUnitTest extends TestCase
     {
         $challenge = $this->challenge('portal.example.com', 'token_one', 'expected.thumbprint');
         $challenge['path'] = '/unexpected/token_one';
-        $attempt = $this->attempt([$challenge]);
+        $attempt = $this->createAcmeAttempt([$challenge]);
 
         Http::fake();
 
         $this->assertFalse(app(AcmeHttpChallengeVerifier::class)->verify($attempt));
         Http::assertNothingSent();
 
-        $dnsAttempt = $this->attempt([$this->challenge('portal.example.com', 'token_one', 'expected.thumbprint')], CertificateAcmeChallengeType::Dns01);
+        $dnsAttempt = $this->createAcmeAttempt([$this->challenge('portal.example.com', 'token_one', 'expected.thumbprint')], CertificateAcmeChallengeType::Dns01);
         $this->assertFalse(app(AcmeHttpChallengeVerifier::class)->verify($dnsAttempt));
     }
 
-    private function attempt(array $challenges, CertificateAcmeChallengeType $type = CertificateAcmeChallengeType::Http01): CertificateAcmeAttempt
+    private function createAcmeAttempt(array $challenges, CertificateAcmeChallengeType $type = CertificateAcmeChallengeType::Http01): CertificateAcmeAttempt
     {
         return new CertificateAcmeAttempt([
             'challenge_type' => $type,
