@@ -8,6 +8,10 @@ return [
         'timeout' => (int) env('SIDECAR_API_TIMEOUT', 90),
     ],
 
+    'renewal' => [
+        'window_days' => (int) env('CERTIFICATE_RENEWAL_WINDOW_DAYS', 30),
+    ],
+
     'acme' => [
         'enabled' => (bool) env('ACME_ENABLED', false),
         'directory' => env('ACME_DIRECTORY_URL', 'https://acme-v02.api.letsencrypt.org/directory'),

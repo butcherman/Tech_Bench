@@ -18,6 +18,7 @@ Schedule::command('horizon:snapshot')->everyFifteenMinutes();
 Schedule::command('auth:clear-resets')->everyFifteenMinutes();
 Schedule::command('auth:clear-validation-codes')->everyFifteenMinutes();
 Schedule::command('certificates:check-expiration')->daily()->withoutOverlapping();
+Schedule::command('certificates:plan-renewals')->daily()->withoutOverlapping();
 
 /*
 |-------------------------------------------------------------------------------

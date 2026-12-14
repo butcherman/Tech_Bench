@@ -31,6 +31,11 @@ class CertificateRequest extends Model
         return $this->belongsTo(CertificateProfile::class, 'profile_id', 'profile_id');
     }
 
+    public function renewalOf(): BelongsTo
+    {
+        return $this->belongsTo(Certificate::class, 'renewal_of_certificate_id', 'certificate_id');
+    }
+
     public function events(): HasMany
     {
         return $this->hasMany(CertificateEvent::class, 'request_id', 'request_id');

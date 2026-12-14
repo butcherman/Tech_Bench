@@ -39,4 +39,9 @@ class Certificate extends Model
     {
         return $this->hasMany(CertificateEvent::class, 'certificate_id', 'certificate_id');
     }
+
+    public function renewalRequests(): HasMany
+    {
+        return $this->hasMany(CertificateRequest::class, 'renewal_of_certificate_id', 'certificate_id');
+    }
 }
