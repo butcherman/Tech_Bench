@@ -46,7 +46,9 @@ class AcmeAuthorizationService
 
             foreach ($challenges as $challenge) {
                 if (! is_array($challenge) || ! in_array($challenge['status'] ?? null, $allowedStatuses, true)) {
-                    throw new RuntimeException('Every challenge must be ready or verified before it can be acknowledged.');
+                    throw new RuntimeException($attempt->challenge_type === CertificateAcmeChallengeType::Http01
+                        ? 'Every HTTP-01 challenge must be ready before it can be acknowledged.'
+                        : 'Every DNS-01 challenge must be verified before it can be acknowledged.');
                 }
             }
 

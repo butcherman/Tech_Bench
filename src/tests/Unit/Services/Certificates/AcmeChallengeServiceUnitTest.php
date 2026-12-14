@@ -99,14 +99,19 @@ class AcmeChallengeServiceUnitTest extends TestCase
                     'url' => 'https://acme.example/challenge/1',
                     'token' => 'http_token_123',
                 ]],
-            ], 200, ['Replay-Nonce' => 'nonce-2']);
+            ], 200, ['Replay-Nonce' => 'nonce-2'])
+            ->push([
+                'status' => 'valid',
+                'identifier' => ['type' => 'dns', 'value' => 'www.example.com'],
+            ], 200, ['Replay-Nonce' => 'nonce-3']);
 
         $challenges = app(AcmeChallengeService::class)->prepare($attempt);
 
         $expectedValue = 'http_token_123.'.$this->expectedThumbprint($attempt->account);
 
-        $this->assertCount(1, $challenges);
+        $this->assertCount(2, $challenges);
         $this->assertSame('ready', $challenges[0]['status']);
+        $this->assertSame('valid', $challenges[1]['status']);
         $this->assertSame('/.well-known/acme-challenge/http_token_123', $challenges[0]['path']);
         $this->assertSame($expectedValue, $challenges[0]['value']);
         $this->assertSame('ready', $attempt->fresh()->challenges[0]['status']);
