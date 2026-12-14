@@ -15,7 +15,7 @@ class SidecarCertificateClient
      * Private-key material is sent only over the internal Docker network and
      * is never included in logs or exception messages.
      *
-     * @return array{target: string, status: string}
+     * @return array{target: string, status: string, fingerprint: string}
      */
     public function install(
         string $certificate,
@@ -32,6 +32,8 @@ class SidecarCertificateClient
         if (! is_string($apiKey) || $apiKey === '') {
             throw new RuntimeException('The Sidecar API key is not configured.');
         }
+
+        $expectedFingerprint = $this->certificateFingerprint($certificate);
 
         try {
             $response = Http::baseUrl($baseUrl)
@@ -63,7 +65,10 @@ class SidecarCertificateClient
         if (
             ! is_array($result) ||
             ($result['target'] ?? null) !== self::TARGET ||
-            ($result['status'] ?? null) !== 'installed'
+            ($result['status'] ?? null) !== 'installed' ||
+            ! is_string($result['fingerprint'] ?? null) ||
+            ! preg_match('/^[a-f0-9]{64}$/i', $result['fingerprint']) ||
+            ! hash_equals($expectedFingerprint, strtolower($result['fingerprint']))
         ) {
             throw new RuntimeException('The Sidecar API returned an unexpected deployment response.');
         }
@@ -71,6 +76,26 @@ class SidecarCertificateClient
         return [
             'target' => self::TARGET,
             'status' => 'installed',
+            'fingerprint' => $expectedFingerprint,
         ];
+    }
+    private function certificateFingerprint(string $certificateBundle): string
+    {
+        if (! preg_match(
+            '/-----BEGIN CERTIFICATE-----\\s+.+?\\s+-----END CERTIFICATE-----/s',
+            $certificateBundle,
+            $matches,
+        )) {
+            throw new RuntimeException('The certificate bundle does not contain a readable leaf certificate.');
+        }
+
+        $certificate = openssl_x509_read($matches[0]);
+        $fingerprint = $certificate ? openssl_x509_fingerprint($certificate, 'sha256') : false;
+
+        if (! is_string($fingerprint) || $fingerprint === '') {
+            throw new RuntimeException('Unable to calculate the certificate deployment fingerprint.');
+        }
+
+        return strtolower($fingerprint);
     }
 }
