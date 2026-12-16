@@ -39,6 +39,7 @@ const props = defineProps<{
         id: number;
         requestId: number;
         commonName: string | null;
+        renewalCertificate: { id: number; commonName: string; expiresAtLabel: string | null } | null;
         challengeType: string;
         status: string;
         challenges: { identifier: string | null; status: string; recordName: string | null; path: string | null; value: string | null; expiresAt: string | null }[];
@@ -617,7 +618,8 @@ function deploy(certificate: Certificate) {
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <p class="font-semibold text-slate-800">{{ attempt.commonName || "Certificate request" }}</p>
-                                    <p class="text-xs text-slate-500">Attempt #{{ attempt.id }} · {{ attempt.challengeType.toUpperCase() }}<span v-if="attempt.expiresAtLabel"> · Expires {{ attempt.expiresAtLabel }}</span></p>
+                                    <p class="text-xs text-slate-500">Attempt #{{ attempt.id }} · {{ attempt.challengeType.toUpperCase() }}<span v-if="attempt.expiresAtLabel"> · Challenge expires {{ attempt.expiresAtLabel }}</span></p>
+                                    <p v-if="attempt.renewalCertificate" class="mt-1 text-xs font-medium text-amber-700">Renewal for certificate #{{ attempt.renewalCertificate.id }} ({{ attempt.renewalCertificate.commonName }}) · Current certificate expires {{ attempt.renewalCertificate.expiresAtLabel || "date unavailable" }}</p>
                                 </div>
                                 <span :class="['rounded-full px-2.5 py-1 text-xs font-semibold', statusClass(attempt.status)]">{{ statusLabel(attempt.status) }}</span>
                             </div>
@@ -629,7 +631,7 @@ function deploy(certificate: Certificate) {
                                         <span class="text-xs text-slate-500">{{ statusLabel(challenge.status) }}</span>
                                     </div>
                                     <template v-if="attempt.challengeType === 'dns-01' && challenge.recordName && challenge.value">
-                                        <p class="mt-2 text-xs text-slate-500">Create this DNS TXT record:</p>
+                                        <p class="mt-2 text-xs text-slate-600">Publish this TXT record with your DNS provider. If the provider automatically appends your domain name, enter only the host portion it requests.</p>
                                         <div class="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
                                             <div>
                                                 <p class="text-xs font-semibold text-slate-600">Record name</p>
@@ -640,7 +642,10 @@ function deploy(certificate: Certificate) {
                                                 <p class="break-all font-mono text-xs text-slate-800">{{ challenge.value }}</p>
                                             </div>
                                         </div>
-                                        <button type="button" class="mt-2 text-xs font-semibold text-blue-700 hover:text-blue-900" @click="copyText(challenge.value || '')">Copy TXT value</button>
+                                        <div class="mt-2 flex flex-wrap gap-3">
+                                            <button type="button" class="text-xs font-semibold text-blue-700 hover:text-blue-900" @click="copyText(challenge.recordName || '')">Copy record name</button>
+                                            <button type="button" class="text-xs font-semibold text-blue-700 hover:text-blue-900" @click="copyText(challenge.value || '')">Copy TXT value</button>
+                                        </div>
                                     </template>
                                     <template v-else-if="attempt.challengeType === 'http-01' && challenge.path && challenge.value">
                                         <p class="mt-2 text-xs text-slate-500">Tech Bench serves this response at the following HTTP URL:</p>
@@ -651,6 +656,7 @@ function deploy(certificate: Certificate) {
                                     </template>
                                 </div>
                             </div>
+                            <p v-if="attempt.challengeType === 'dns-01' && attempt.status === 'pending_challenge'" class="rounded-md border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">After publishing every TXT record, allow time for DNS to propagate, then select <strong>Verify DNS</strong>. Tech Bench checks the records only when you request verification. If a record is missing or incorrect, this attempt will fail; correct DNS and start a new ACME attempt.</p>
 
                             <p v-if="attempt.failureMessage" class="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">{{ attempt.failureMessage }}</p>
                             <div class="mt-3 flex flex-wrap justify-end gap-2">

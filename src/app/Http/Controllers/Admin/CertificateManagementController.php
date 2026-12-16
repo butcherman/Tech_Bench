@@ -41,7 +41,7 @@ class CertificateManagementController extends Controller
             ->first();
 
         $acmeAttempts = $profile
-            ? $profile->acmeAttempts()->with('certificateRequest')->latest()->get()
+            ? $profile->acmeAttempts()->with('certificateRequest.renewalOf')->latest()->get()
             : collect();
 
         $deploymentEvents = $profile
@@ -91,6 +91,11 @@ class CertificateManagementController extends Controller
                     'id' => $attempt->attempt_id,
                     'requestId' => $attempt->request_id,
                     'commonName' => $attempt->certificateRequest?->common_name,
+                    'renewalCertificate' => $attempt->certificateRequest?->renewalOf ? [
+                        'id' => $attempt->certificateRequest->renewalOf->certificate_id,
+                        'commonName' => $attempt->certificateRequest->renewalOf->common_name,
+                        'expiresAtLabel' => $attempt->certificateRequest->renewalOf->expires_at?->format('M j, Y'),
+                    ] : null,
                     'challengeType' => $attempt->challenge_type->value,
                     'status' => $attempt->status->value,
                     'challenges' => collect($attempt->challenges ?? [])->map(
