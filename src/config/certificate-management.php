@@ -11,6 +11,8 @@ return [
     'renewal' => [
         'window_days' => (int) env('CERTIFICATE_RENEWAL_WINDOW_DAYS', 30),
         'acme_retry_delays_minutes' => [60, 240, 720],
+        'dns_reminder_initial_delay_hours' => (int) env('CERTIFICATE_DNS_REMINDER_INITIAL_DELAY_HOURS', 24),
+        'dns_reminder_interval_days' => (int) env('CERTIFICATE_DNS_REMINDER_INTERVAL_DAYS', 7),
     ],
 
     'acme' => [
