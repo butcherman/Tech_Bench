@@ -656,7 +656,7 @@ function deploy(certificate: Certificate) {
                                     </template>
                                 </div>
                             </div>
-                            <p v-if="attempt.challengeType === 'dns-01' && attempt.status === 'pending_challenge'" class="rounded-md border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">After publishing every TXT record, allow time for DNS to propagate, then select <strong>Verify DNS</strong>. Tech Bench verifies DNS, asks ACME to validate, and checks issuance only when you request it. If a record is missing or incorrect, this attempt will fail; correct DNS and start a new ACME attempt.</p>
+                            <p v-if="attempt.challengeType === 'dns-01' && attempt.status === 'pending_challenge'" class="rounded-md border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">After publishing every TXT record, allow time for DNS to propagate, then select <strong>Verify DNS and Issue</strong>. Tech Bench verifies DNS, asks ACME to validate, and checks issuance only when you request it. If a record is missing or incorrect, this attempt will fail; correct DNS and start a new ACME attempt.</p>
 
                             <p v-if="attempt.failureMessage" class="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">{{ attempt.failureMessage }}</p>
                             <div class="mt-3 flex flex-wrap justify-end gap-2">

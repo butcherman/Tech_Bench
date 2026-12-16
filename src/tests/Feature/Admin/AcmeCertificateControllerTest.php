@@ -33,6 +33,10 @@ class AcmeCertificateControllerTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($user)
+            ->post(route('admin.certificates.acme.process-and-issue', 1))
+            ->assertForbidden();
+
+        $this->actingAs($user)
             ->post(route('admin.certificates.acme.verify-dns', 1))
             ->assertForbidden();
 
