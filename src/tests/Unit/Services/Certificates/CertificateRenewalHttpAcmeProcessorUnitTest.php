@@ -28,7 +28,8 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         config(['certificate-management.acme.enabled' => true]);
 
         $profile = $this->makeProfile();
-        $renewalRequest = $this->makeRequest($profile, renewal: true);
+        $sourceCertificate = $this->makeSourceCertificate($profile);
+        $renewalRequest = $this->makeRequest($profile, $sourceCertificate);
         $renewalAttempt = $this->makeAttempt(
             $profile,
             $renewalRequest,
@@ -36,7 +37,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             CertificateAcmeAttemptStatus::PendingChallenge,
         );
 
-        $ordinaryRequest = $this->makeRequest($profile, renewal: false);
+        $ordinaryRequest = $this->makeRequest($profile, null);
         $this->makeAttempt(
             $profile,
             $ordinaryRequest,
@@ -44,7 +45,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             CertificateAcmeAttemptStatus::PendingChallenge,
         );
 
-        $dnsRequest = $this->makeRequest($profile, renewal: true);
+        $dnsRequest = $this->makeRequest($profile, $sourceCertificate);
         $this->makeAttempt(
             $profile,
             $dnsRequest,
@@ -93,6 +94,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             'status' => 'issued',
         ]);
         $this->assertSame(CertificateAcmeAttemptStatus::Processing, $renewalAttempt->fresh()->status);
+        $this->assertSame(CertificateStatus::Active, $sourceCertificate->fresh()->status);
     }
 
     public function test_it_marks_expired_http_renewal_challenges_failed_without_contacting_acme(): void
@@ -100,7 +102,8 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         config(['certificate-management.acme.enabled' => true]);
 
         $profile = $this->makeProfile();
-        $request = $this->makeRequest($profile, renewal: true);
+        $sourceCertificate = $this->makeSourceCertificate($profile);
+        $request = $this->makeRequest($profile, $sourceCertificate);
         $attempt = $this->makeAttempt(
             $profile,
             $request,
@@ -149,7 +152,21 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         );
     }
 
-    private function makeRequest(CertificateProfile $profile, bool $renewal): CertificateRequest
+    private function makeSourceCertificate(CertificateProfile $profile): Certificate
+    {
+        return Certificate::create([
+            'profile_id' => $profile->profile_id,
+            'source' => CertificateSource::Manual,
+            'status' => CertificateStatus::Active,
+            'common_name' => 'portal.example.test',
+            'certificate_path' => 'certificates/source/certificate.crt',
+            'private_key_path' => 'certificates/source/private.key.enc',
+            'not_before' => now()->subDay(),
+            'expires_at' => now()->addDays(10),
+        ]);
+    }
+
+    private function makeRequest(CertificateProfile $profile, ?Certificate $renewalOf): CertificateRequest
     {
         return CertificateRequest::create([
             'profile_id' => $profile->profile_id,
@@ -161,7 +178,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             'sans' => ['portal.example.test'],
             'csr_path' => 'certificates/test/request.csr',
             'private_key_path' => 'certificates/test/request.key.enc',
-            'renewal_of_certificate_id' => $renewal ? 1 : null,
+            'renewal_of_certificate_id' => $renewalOf?->certificate_id,
             'requested_at' => now(),
         ]);
     }
