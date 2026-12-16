@@ -1,0 +1,204 @@
+<?php
+
+namespace Tests\\Unit\\Services\\Certificates;
+
+use App\\Enums\\CertificateAcmeAttemptStatus;
+use App\\Enums\\CertificateAcmeChallengeType;
+use App\\Enums\\CertificateKeyAlgorithm;
+use App\\Enums\\CertificateRequestStatus;
+use App\\Models\\CertificateAcmeAccount;
+use App\\Models\\CertificateAcmeAttempt;
+use App\\Models\\CertificateProfile;
+use App\\Models\\CertificateRequest;
+use App\\Services\\Certificates\\AcmeAuthorizationService;
+use App\\Services\\Certificates\\AcmeFinalizationService;
+use App\\Services\\Certificates\\AcmeHttpChallengeVerifier;
+use App\\Services\\Certificates\\CertificateRenewalFailureNotifier;
+use App\\Services\\Certificates\\CertificateRenewalHttpAcmeProcessor;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Mockery;
+use Tests\\TestCase;
+
+class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_it_processes_only_http01_renewal_attempts_and_records_issuance_without_deploying(): void
+    {
+        config(['certificate-management.acme.enabled' => true]);
+
+        $profile = $this->makeProfile();
+        $renewalRequest = $this->makeRequest($profile, renewal: true);
+        $renewalAttempt = $this->makeAttempt(
+            $profile,
+            $renewalRequest,
+            CertificateAcmeChallengeType::Http01,
+            CertificateAcmeAttemptStatus::PendingChallenge,
+        );
+
+        $ordinaryRequest = $this->makeRequest($profile, renewal: false);
+        $this->makeAttempt(
+            $profile,
+            $ordinaryRequest,
+            CertificateAcmeChallengeType::Http01,
+            CertificateAcmeAttemptStatus::PendingChallenge,
+        );
+
+        $dnsRequest = $this->makeRequest($profile, renewal: true);
+        $this->makeAttempt(
+            $profile,
+            $dnsRequest,
+            CertificateAcmeChallengeType::Dns01,
+            CertificateAcmeAttemptStatus::PendingChallenge,
+        );
+
+        $verifier = Mockery::mock(AcmeHttpChallengeVerifier::class);
+        $verifier->shouldNotReceive('verify');
+
+        $authorizations = Mockery::mock(AcmeAuthorizationService::class);
+        $authorizations->shouldReceive('acknowledgeAndCheck')
+            ->once()
+            ->with(Mockery::on(fn (CertificateAcmeAttempt $attempt): bool =>
+                $attempt->is($renewalAttempt)
+            ))
+            ->andReturnUsing(function (CertificateAcmeAttempt $attempt): array {
+                $attempt->forceFill(['status' => CertificateAcmeAttemptStatus::Processing])->save();
+
+                return ['status' => 'valid', 'valid' => ['portal.example.test'], 'pending' => []];
+            });
+
+        $finalization = Mockery::mock(AcmeFinalizationService::class);
+        $finalization->shouldReceive('finalize')
+            ->once()
+            ->with(Mockery::on(fn (CertificateAcmeAttempt $attempt): bool =>
+                $attempt->is($renewalAttempt)
+            ))
+            ->andReturn(['status' => 'issued', 'certificate' => null]);
+
+        $notifier = Mockery::mock(CertificateRenewalFailureNotifier::class);
+        $notifier->shouldNotReceive('notifyIfExhausted');
+
+        $results = (new CertificateRenewalHttpAcmeProcessor(
+            $verifier,
+            $authorizations,
+            $finalization,
+            $notifier,
+        ))->process();
+
+        $this->assertSame(['issued' => 1, 'waiting' => 0, 'failed' => 0], $results);
+        $this->assertDatabaseHas('certificate_events', [
+            'profile_id' => $profile->profile_id,
+            'request_id' => $renewalRequest->request_id,
+            'event_type' => 'certificate.renewal_acme_issued',
+            'status' => 'issued',
+        ]);
+        $this->assertSame(CertificateAcmeAttemptStatus::Processing, $renewalAttempt->fresh()->status);
+    }
+
+    public function test_it_marks_expired_http_renewal_challenges_failed_without_contacting_acme(): void
+    {
+        config(['certificate-management.acme.enabled' => true]);
+
+        $profile = $this->makeProfile();
+        $request = $this->makeRequest($profile, renewal: true);
+        $attempt = $this->makeAttempt(
+            $profile,
+            $request,
+            CertificateAcmeChallengeType::Http01,
+            CertificateAcmeAttemptStatus::PendingChallenge,
+            now()->subMinute(),
+        );
+
+        $verifier = Mockery::mock(AcmeHttpChallengeVerifier::class);
+        $verifier->shouldNotReceive('verify');
+
+        $authorizations = Mockery::mock(AcmeAuthorizationService::class);
+        $authorizations->shouldNotReceive('acknowledgeAndCheck');
+
+        $finalization = Mockery::mock(AcmeFinalizationService::class);
+        $finalization->shouldNotReceive('finalize');
+
+        $notifier = Mockery::mock(CertificateRenewalFailureNotifier::class);
+        $notifier->shouldReceive('notifyIfExhausted')->once()->with(Mockery::on(
+            fn (CertificateRequest $candidate): bool => $candidate->is($request),
+        ));
+
+        $results = (new CertificateRenewalHttpAcmeProcessor(
+            $verifier,
+            $authorizations,
+            $finalization,
+            $notifier,
+        ))->process();
+
+        $this->assertSame(['issued' => 0, 'waiting' => 0, 'failed' => 1], $results);
+        $this->assertSame(CertificateAcmeAttemptStatus::Failed, $attempt->fresh()->status);
+        $this->assertSame('http_challenge_expired', $attempt->fresh()->failure_code);
+        $this->assertDatabaseHas('certificate_events', [
+            'profile_id' => $profile->profile_id,
+            'request_id' => $request->request_id,
+            'event_type' => 'certificate.renewal_acme_failed',
+            'status' => 'failed',
+        ]);
+    }
+
+    private function makeProfile(): CertificateProfile
+    {
+        return CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            ['name' => 'Tech Bench Web', 'consumer' => 'nginx'],
+        );
+    }
+
+    private function makeRequest(CertificateProfile $profile, bool $renewal): CertificateRequest
+    {
+        return CertificateRequest::create([
+            'profile_id' => $profile->profile_id,
+            'status' => CertificateRequestStatus::Pending,
+            'key_algorithm' => CertificateKeyAlgorithm::Rsa,
+            'key_size' => 2048,
+            'common_name' => 'portal.example.test',
+            'subject' => ['CN' => 'portal.example.test'],
+            'sans' => ['portal.example.test'],
+            'csr_path' => 'certificates/test/request.csr',
+            'private_key_path' => 'certificates/test/request.key.enc',
+            'renewal_of_certificate_id' => $renewal ? 1 : null,
+            'requested_at' => now(),
+        ]);
+    }
+
+    private function makeAttempt(
+        CertificateProfile $profile,
+        CertificateRequest $request,
+        CertificateAcmeChallengeType $challengeType,
+        CertificateAcmeAttemptStatus $status,
+        mixed $expiresAt = null,
+    ): CertificateAcmeAttempt {
+        $account = CertificateAcmeAccount::firstOrCreate(
+            ['directory_hash' => hash('sha256', 'https://acme.example.test/directory')],
+            [
+                'directory_url' => 'https://acme.example.test/directory',
+                'contact_email' => 'admin@example.test',
+                'private_key_path' => 'certificates/acme/account.key.enc',
+                'status' => 'registered',
+                'account_url' => 'https://acme.example.test/account/1',
+            ],
+        );
+
+        return CertificateAcmeAttempt::create([
+            'profile_id' => $profile->profile_id,
+            'account_id' => $account->account_id,
+            'request_id' => $request->request_id,
+            'challenge_type' => $challengeType,
+            'status' => $status,
+            'identifiers' => ['portal.example.test'],
+            'challenges' => [[
+                'identifier' => 'portal.example.test',
+                'token' => 'test-token',
+                'record_name' => '_acme-challenge.portal.example.test',
+                'value' => 'test-challenge-value',
+                'status' => 'pending',
+            ]],
+            'expires_at' => $expiresAt ?? now()->addDays(7),
+        ]);
+    }
+}
