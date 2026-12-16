@@ -158,7 +158,7 @@ class CertificateRenewalDnsReminderUnitTest extends TestCase
                 'value' => 'example-challenge-value',
                 'status' => 'pending',
             ]],
-            'expires_at' => now()->addDays(1),
+            'expires_at' => now()->addDays(30),
         ]);
     }
 }
