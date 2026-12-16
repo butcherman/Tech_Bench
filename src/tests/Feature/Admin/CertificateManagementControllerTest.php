@@ -2,10 +2,17 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateKeyAlgorithm;
+use App\Enums\CertificateRequestStatus;
 use App\Enums\CertificateSource;
 use App\Enums\CertificateStatus;
 use App\Models\Certificate;
+use App\Models\CertificateAcmeAccount;
+use App\Models\CertificateAcmeAttempt;
 use App\Models\CertificateProfile;
+use App\Models\CertificateRequest;
 use App\Models\User;
 use Carbon\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -92,6 +99,70 @@ class CertificateManagementControllerTest extends TestCase
                 ->where('certificates.1.deployable', true)
                 ->missing('certificates.0.private_key_path')
                 ->missing('certificates.1.private_key_path')
+            );
+    }
+
+    public function test_index_identifies_dns_acme_attempts_that_are_renewals(): void
+    {
+        $user = User::factory()->createQuietly(['role_id' => 1]);
+        $profile = $this->makeProfile();
+        $certificate = $this->makeCertificate($profile, [
+            'status' => CertificateStatus::Active,
+            'common_name' => '*.example.test',
+            'expires_at' => Carbon::now()->addDays(20),
+        ]);
+
+        $request = CertificateRequest::create([
+            'profile_id' => $profile->profile_id,
+            'renewal_of_certificate_id' => $certificate->certificate_id,
+            'status' => CertificateRequestStatus::Pending,
+            'key_algorithm' => CertificateKeyAlgorithm::Rsa,
+            'key_size' => 2048,
+            'common_name' => '*.example.test',
+            'subject' => ['CN' => '*.example.test'],
+            'sans' => ['*.example.test'],
+            'csr_path' => 'certificates/test/renewal.csr',
+            'private_key_path' => 'certificates/test/renewal.key.enc',
+            'requested_at' => Carbon::now(),
+        ]);
+
+        $account = CertificateAcmeAccount::firstOrCreate(
+            ['directory_hash' => hash('sha256', 'https://acme.example.test/directory')],
+            [
+                'directory_url' => 'https://acme.example.test/directory',
+                'contact_email' => 'admin@example.test',
+                'private_key_path' => 'certificates/acme/account.key.enc',
+                'status' => 'registered',
+                'account_url' => 'https://acme.example.test/account/1',
+            ],
+        );
+
+        CertificateAcmeAttempt::create([
+            'profile_id' => $profile->profile_id,
+            'account_id' => $account->account_id,
+            'request_id' => $request->request_id,
+            'challenge_type' => CertificateAcmeChallengeType::Dns01,
+            'status' => CertificateAcmeAttemptStatus::PendingChallenge,
+            'identifiers' => ['*.example.test'],
+            'challenges' => [[
+                'identifier' => '*.example.test',
+                'record_name' => '_acme-challenge.example.test',
+                'value' => 'example-challenge-value',
+                'status' => 'pending',
+            ]],
+            'expires_at' => Carbon::now()->addDays(7),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('admin.certificates.index'))
+            ->assertSuccessful()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Security/Certificates')
+                ->where('acmeAttempts.0.challengeType', 'dns-01')
+                ->where('acmeAttempts.0.renewalCertificate.id', $certificate->certificate_id)
+                ->where('acmeAttempts.0.renewalCertificate.commonName', '*.example.test')
+                ->where('acmeAttempts.0.renewalCertificate.expiresAtLabel', $certificate->expires_at->format('M j, Y'))
+                ->where('acmeAttempts.0.challenges.0.recordName', '_acme-challenge.example.test')
             );
     }
 
