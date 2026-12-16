@@ -91,6 +91,79 @@ class CertificateDeploymentServiceUnitTest extends TestCase
         ]);
     }
 
+    public function test_it_rejects_certificates_that_are_not_in_valid_status_without_calling_sidecar(): void
+    {
+        Storage::fake('security');
+
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            ['name' => 'Tech Bench Web', 'consumer' => 'nginx'],
+        );
+        $previous = $this->makeCertificate($profile, CertificateStatus::Active, 'old');
+
+        $sidecar = Mockery::mock(SidecarCertificateClient::class);
+        $sidecar->shouldNotReceive('install');
+
+        $deployment = new CertificateDeploymentService($sidecar);
+
+        foreach ([
+            CertificateStatus::Pending,
+            CertificateStatus::Active,
+            CertificateStatus::Expired,
+            CertificateStatus::Revoked,
+            CertificateStatus::Failed,
+            CertificateStatus::Superseded,
+        ] as $index => $status) {
+            $candidate = $this->makeCertificate($profile, $status, 'rejected-'.$index);
+
+            try {
+                $deployment->deploy($candidate);
+                $this->fail("A {$status->value} certificate must not be deployed.");
+            } catch (RuntimeException $exception) {
+                $this->assertStringContainsString('Only validated certificates can be deployed', $exception->getMessage());
+            }
+
+            $this->assertSame($status, $candidate->fresh()->status);
+        }
+
+        $this->assertSame(CertificateStatus::Active, $previous->fresh()->status);
+    }
+
+    public function test_it_rejects_valid_status_certificates_outside_their_validity_period(): void
+    {
+        Storage::fake('security');
+
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            ['name' => 'Tech Bench Web', 'consumer' => 'nginx'],
+        );
+        $previous = $this->makeCertificate($profile, CertificateStatus::Active, 'old');
+
+        $expired = $this->makeCertificate($profile, CertificateStatus::Valid, 'expired');
+        $expired->forceFill(['expires_at' => now()->subSecond()])->save();
+
+        $notYetValid = $this->makeCertificate($profile, CertificateStatus::Valid, 'future');
+        $notYetValid->forceFill(['not_before' => now()->addSecond()])->save();
+
+        $sidecar = Mockery::mock(SidecarCertificateClient::class);
+        $sidecar->shouldNotReceive('install');
+
+        $deployment = new CertificateDeploymentService($sidecar);
+
+        foreach ([$expired, $notYetValid] as $candidate) {
+            try {
+                $deployment->deploy($candidate);
+                $this->fail('A certificate outside its validity period must not be deployed.');
+            } catch (RuntimeException $exception) {
+                $this->assertSame('The certificate is not currently within its validity period.', $exception->getMessage());
+            }
+
+            $this->assertSame(CertificateStatus::Valid, $candidate->fresh()->status);
+        }
+
+        $this->assertSame(CertificateStatus::Active, $previous->fresh()->status);
+    }
+
     private function makeCertificate(CertificateProfile $profile, CertificateStatus $status, string $suffix): Certificate
     {
         $certificatePath = "certificates/{$suffix}/certificate.crt";
