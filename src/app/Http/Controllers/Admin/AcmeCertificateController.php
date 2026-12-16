@@ -148,8 +148,10 @@ class AcmeCertificateController extends Controller
     ): RedirectResponse {
         $this->authorize('update', AppSettings::class);
 
+        $acmeAttempt = $this->attempt($attempt);
+
         try {
-            $result = $workflow->process($this->attempt($attempt));
+            $result = $workflow->process($acmeAttempt);
         } catch (InvalidArgumentException|RuntimeException $exception) {
             throw ValidationException::withMessages([
                 'acme' => $exception->getMessage(),
