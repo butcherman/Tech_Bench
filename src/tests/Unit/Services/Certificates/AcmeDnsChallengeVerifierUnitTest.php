@@ -1,19 +1,19 @@
 <?php
 
-namespace Tests\\Unit\\Services\\Certificates;
+namespace Tests\Unit\Services\Certificates;
 
-use App\\Enums\\CertificateAcmeAttemptStatus;
-use App\\Enums\\CertificateAcmeChallengeType;
-use App\\Enums\\CertificateKeyAlgorithm;
-use App\\Models\\CertificateAcmeAccount;
-use App\\Models\\CertificateAcmeAttempt;
-use App\\Models\\CertificateProfile;
-use App\\Models\\CertificateRequest;
-use App\\Services\\Certificates\\AcmeDnsChallengeVerifier;
-use App\\Services\\Certificates\\DnsTxtRecordResolver;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateKeyAlgorithm;
+use App\Models\CertificateAcmeAccount;
+use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateProfile;
+use App\Models\CertificateRequest;
+use App\Services\Certificates\AcmeDnsChallengeVerifier;
+use App\Services\Certificates\DnsTxtRecordResolver;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class AcmeDnsChallengeVerifierUnitTest extends TestCase
 {
