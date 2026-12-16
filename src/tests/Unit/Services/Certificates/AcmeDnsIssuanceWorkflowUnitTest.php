@@ -16,7 +16,7 @@ class AcmeDnsIssuanceWorkflowUnitTest extends TestCase
 {
     public function test_it_verifies_dns_then_authorizes_and_finalizes_the_order(): void
     {
-        $attempt = $this->attempt(CertificateAcmeAttemptStatus::PendingChallenge, [
+        $attempt = $this->createAcmeAttempt(CertificateAcmeAttemptStatus::PendingChallenge, [
             ['status' => 'pending'],
         ]);
 
@@ -50,7 +50,7 @@ class AcmeDnsIssuanceWorkflowUnitTest extends TestCase
 
     public function test_it_resumes_pending_authorization_without_rechecking_verified_dns(): void
     {
-        $attempt = $this->attempt(CertificateAcmeAttemptStatus::PendingChallenge, [
+        $attempt = $this->createAcmeAttempt(CertificateAcmeAttemptStatus::PendingChallenge, [
             ['status' => 'acknowledged'],
         ]);
 
@@ -75,7 +75,7 @@ class AcmeDnsIssuanceWorkflowUnitTest extends TestCase
 
     public function test_it_resumes_order_finalization_without_repeating_dns_or_authorization(): void
     {
-        $attempt = $this->attempt(CertificateAcmeAttemptStatus::Processing, [
+        $attempt = $this->createAcmeAttempt(CertificateAcmeAttemptStatus::Processing, [
             ['status' => 'valid'],
         ]);
 
@@ -98,7 +98,7 @@ class AcmeDnsIssuanceWorkflowUnitTest extends TestCase
         $this->assertNull($result['certificate']);
     }
 
-    private function attempt(CertificateAcmeAttemptStatus $status, array $challenges): CertificateAcmeAttempt
+    private function createAcmeAttempt(CertificateAcmeAttemptStatus $status, array $challenges): CertificateAcmeAttempt
     {
         $attempt = Mockery::mock(CertificateAcmeAttempt::class)->makePartial();
         $attempt->forceFill([
