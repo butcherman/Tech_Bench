@@ -60,4 +60,101 @@ class AcmeCertificateControllerTest extends TestCase
             ])
             ->assertSessionHasErrors(['contact_email'], 'default');
     }
+
+    public function test_process_and_issue_redirects_for_each_workflow_state(): void
+    {
+        $user = User::factory()->createQuietly(['role_id' => 1]);
+        $profile = $this->makeProfile();
+        $attempts = [
+            'issued' => $this->makeAttempt($profile, CertificateAcmeAttemptStatus::PendingChallenge),
+            'issuance_pending' => $this->makeAttempt($profile, CertificateAcmeAttemptStatus::Processing),
+            'authorization_pending' => $this->makeAttempt($profile, CertificateAcmeAttemptStatus::PendingChallenge),
+        ];
+
+        $workflow = $this->mock(AcmeDnsIssuanceWorkflow::class);
+        foreach ([
+            'issued' => 'The ACME certificate was issued, validated, and imported. It has not been installed.',
+            'issuance_pending' => 'The ACME order is still processing. Select Check issuance to check again.',
+            'authorization_pending' => 'DNS verification is complete. The ACME server is still processing authorization. Select Verify DNS and Issue to check again.',
+        ] as $status => $message) {
+            $workflow->shouldReceive('process')
+                ->once()
+                ->andReturn(['status' => $status, 'certificate' => null]);
+
+            $this->actingAs($user)
+                ->from(route('admin.certificates.index'))
+                ->post(route('admin.certificates.acme.process-and-issue', $attempts[$status]->attempt_id))
+                ->assertRedirect(route('admin.certificates.index'))
+                ->assertSessionHas('success', $message);
+        }
+    }
+
+    public function test_process_and_issue_cannot_access_attempts_outside_the_tech_bench_web_profile(): void
+    {
+        $user = User::factory()->createQuietly(['role_id' => 1]);
+        $otherProfile = CertificateProfile::create([
+            'identifier' => 'another-profile',
+            'name' => 'Another Profile',
+            'consumer' => 'nginx',
+        ]);
+        $attempt = $this->makeAttempt($otherProfile, CertificateAcmeAttemptStatus::PendingChallenge);
+
+        $this->actingAs($user)
+            ->post(route('admin.certificates.acme.process-and-issue', $attempt->attempt_id))
+            ->assertNotFound();
+    }
+
+    private function makeProfile(): CertificateProfile
+    {
+        return CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            ['name' => 'Tech Bench Web', 'consumer' => 'nginx'],
+        );
+    }
+
+    private function makeAttempt(
+        CertificateProfile $profile,
+        CertificateAcmeAttemptStatus $status,
+    ): CertificateAcmeAttempt {
+        $request = CertificateRequest::create([
+            'profile_id' => $profile->profile_id,
+            'status' => CertificateRequestStatus::Pending,
+            'key_algorithm' => CertificateKeyAlgorithm::Rsa,
+            'key_size' => 2048,
+            'common_name' => 'portal.example.test',
+            'subject' => ['CN' => 'portal.example.test'],
+            'sans' => ['portal.example.test'],
+            'csr_path' => 'certificates/test/request.csr',
+            'private_key_path' => 'certificates/test/request.key.enc',
+            'requested_at' => now(),
+        ]);
+
+        $account = CertificateAcmeAccount::firstOrCreate(
+            ['directory_hash' => hash('sha256', 'https://acme.example.test/directory')],
+            [
+                'directory_url' => 'https://acme.example.test/directory',
+                'contact_email' => 'admin@example.test',
+                'private_key_path' => 'certificates/acme/account.key.enc',
+                'status' => 'registered',
+                'account_url' => 'https://acme.example.test/account/1',
+            ],
+        );
+
+        return CertificateAcmeAttempt::create([
+            'profile_id' => $profile->profile_id,
+            'account_id' => $account->account_id,
+            'request_id' => $request->request_id,
+            'challenge_type' => CertificateAcmeChallengeType::Dns01,
+            'status' => $status,
+            'identifiers' => ['portal.example.test'],
+            'challenges' => [[
+                'identifier' => 'portal.example.test',
+                'record_name' => '_acme-challenge.portal.example.test',
+                'value' => 'example-challenge-value',
+                'status' => 'pending',
+            ]],
+            'expires_at' => now()->addDays(7),
+        ]);
+    }
+
 }
