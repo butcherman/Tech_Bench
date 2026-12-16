@@ -19,6 +19,17 @@ class AcmeDnsChallengeVerifierUnitTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Keep DNS verification tests deterministic; production retains bounded retries.
+        config([
+            'certificate-management.acme.dns_verification_attempts' => 1,
+            'certificate-management.acme.dns_verification_delay_ms' => 0,
+        ]);
+    }
+
     public function test_it_verifies_every_pending_dns_txt_record_and_persists_the_verified_status(): void
     {
         $attempt = $this->createAttempt([
@@ -137,7 +148,7 @@ class AcmeDnsChallengeVerifierUnitTest extends TestCase
         $this->assertSame(CertificateAcmeAttemptStatus::PendingChallenge, $attempt->fresh()->status);
     }
 
-    private function challenge(string $identifier, string $recordName, string $value): array
+    private function challenge(string $identifier, ?string $recordName, string $value): array
     {
         return [
             'identifier' => $identifier,
