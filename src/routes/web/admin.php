@@ -33,6 +33,10 @@ Route::middleware('auth.secure')->prefix('administration')->name('admin.')->grou
         ->whereNumber('certificateRequest')
         ->name('certificates.requests.acme');
 
+    Route::post('certificates/acme/attempts/{attempt}/process-and-issue', [AcmeCertificateController::class, 'processAndIssue'])
+        ->whereNumber('attempt')
+        ->name('certificates.acme.process-and-issue');
+
     Route::post('certificates/acme/attempts/{attempt}/verify-dns', [AcmeCertificateController::class, 'verifyDns'])
         ->whereNumber('attempt')
         ->name('certificates.acme.verify-dns');

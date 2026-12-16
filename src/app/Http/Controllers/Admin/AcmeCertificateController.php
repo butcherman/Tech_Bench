@@ -14,6 +14,7 @@ use App\Services\Certificates\AcmeAuthorizationService;
 use App\Services\Certificates\AcmeChallengeService;
 use App\Services\Certificates\AcmeDnsChallengeVerifier;
 use App\Services\Certificates\AcmeFinalizationService;
+use App\Services\Certificates\AcmeDnsIssuanceWorkflow;
 use App\Services\Certificates\AcmeOrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -137,6 +138,29 @@ class AcmeCertificateController extends Controller
         }
 
         return $this->redirectSuccess('The ACME order is still processing. You can check for issuance again shortly.');
+    }
+
+
+    public function processAndIssue(
+        Request $request,
+        int $attempt,
+        AcmeDnsIssuanceWorkflow $workflow,
+    ): RedirectResponse {
+        $this->authorize('update', AppSettings::class);
+
+        try {
+            $result = $workflow->process($this->attempt($attempt));
+        } catch (InvalidArgumentException|RuntimeException $exception) {
+            throw ValidationException::withMessages([
+                'acme' => $exception->getMessage(),
+            ])->errorBag('acme_error');
+        }
+
+        return match ($result['status']) {
+            'issued' => $this->redirectSuccess('The ACME certificate was issued, validated, and imported. It has not been installed.'),
+            'issuance_pending' => $this->redirectSuccess('The ACME order is still processing. Select Check issuance to check again.'),
+            default => $this->redirectSuccess('DNS verification is complete. The ACME server is still processing authorization. Select Verify DNS and Issue to check again.'),
+        };
     }
 
     private function certificateRequest(int $id): CertificateRequest

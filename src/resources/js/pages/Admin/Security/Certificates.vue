@@ -99,7 +99,7 @@ function createAcmeOrder(requestId: number) {
     });
 }
 
-function acmeAction(attemptId: number, action: "verify-dns" | "acknowledge" | "finalize") {
+function acmeAction(attemptId: number, action: "process-and-issue") {
     acmeOrderForm.clearErrors();
     acmeActionForm.clearErrors();
 
@@ -656,13 +656,13 @@ function deploy(certificate: Certificate) {
                                     </template>
                                 </div>
                             </div>
-                            <p v-if="attempt.challengeType === 'dns-01' && attempt.status === 'pending_challenge'" class="rounded-md border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">After publishing every TXT record, allow time for DNS to propagate, then select <strong>Verify DNS</strong>. Tech Bench checks the records only when you request verification. If a record is missing or incorrect, this attempt will fail; correct DNS and start a new ACME attempt.</p>
+                            <p v-if="attempt.challengeType === 'dns-01' && attempt.status === 'pending_challenge'" class="rounded-md border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">After publishing every TXT record, allow time for DNS to propagate, then select <strong>Verify DNS</strong>. Tech Bench verifies DNS, asks ACME to validate, and checks issuance only when you request it. If a record is missing or incorrect, this attempt will fail; correct DNS and start a new ACME attempt.</p>
 
                             <p v-if="attempt.failureMessage" class="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">{{ attempt.failureMessage }}</p>
                             <div class="mt-3 flex flex-wrap justify-end gap-2">
-                                <button v-if="attempt.status === 'pending_challenge' && attempt.challenges.length && attempt.challenges.every((challenge) => challenge.status === 'verified' || challenge.status === 'ready' || challenge.status === 'valid' || challenge.status === 'acknowledged')" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'acknowledge')">Ask ACME to validate</button>
-                                <button v-else-if="attempt.status === 'pending_challenge' && attempt.challengeType === 'dns-01'" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'verify-dns')">Verify DNS</button>
-                                <button v-if="attempt.status === 'processing'" type="button" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" @click="acmeAction(attempt.id, 'finalize')">Check issuance</button>
+                                <button v-if="attempt.status === 'pending_challenge' || attempt.status === 'processing'" type="button" :disabled="acmeActionForm.processing" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" @click="acmeAction(attempt.id, 'process-and-issue')">
+                                    {{ acmeActionForm.processing ? "Working…" : attempt.status === 'processing' ? "Check issuance" : attempt.challengeType === 'dns-01' ? "Verify DNS and Issue" : "Validate and Issue" }}
+                                </button>
                             </div>
                         </div>
                     </div>
