@@ -95,6 +95,53 @@ class CertificateManagementControllerTest extends TestCase
             );
     }
 
+    public function test_index_includes_recent_deployment_activity(): void
+    {
+        $user = User::factory()->createQuietly(['role_id' => 1]);
+        $profile = $this->makeProfile();
+
+        $certificate = $this->makeCertificate($profile, [
+            'status' => CertificateStatus::Active,
+            'common_name' => 'portal.example.test',
+        ]);
+
+        $profile->events()->create([
+            'certificate_id' => $certificate->certificate_id,
+            'event_type' => 'certificate.deployment_state_sync_failed',
+            'status' => 'warning',
+            'message' => 'Sidecar installed the certificate, but activation state needs reconciliation.',
+            'metadata' => ['target' => 'tech-bench-web'],
+        ]);
+
+        $profile->events()->create([
+            'certificate_id' => $certificate->certificate_id,
+            'event_type' => 'certificate.deployment_state_reconciled',
+            'status' => 'success',
+            'message' => 'The live certificate fingerprint was confirmed.',
+            'metadata' => ['target' => 'tech-bench-web', 'source_event_id' => 1],
+        ]);
+
+        $profile->events()->create([
+            'certificate_id' => $certificate->certificate_id,
+            'event_type' => 'certificate_request.fulfilled',
+            'status' => 'success',
+            'message' => 'Certificate request fulfilled.',
+            'metadata' => ['source' => 'csr'],
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('admin.certificates.index'))
+            ->assertSuccessful()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Security/Certificates')
+                ->has('deploymentEvents', 2)
+                ->where('deploymentEvents.0.eventType', 'certificate.deployment_state_reconciled')
+                ->where('deploymentEvents.0.status', 'success')
+                ->where('deploymentEvents.1.eventType', 'certificate.deployment_state_sync_failed')
+                ->where('deploymentEvents.1.status', 'warning')
+            );
+    }
+
     private function makeProfile(): CertificateProfile
     {
         return CertificateProfile::firstOrCreate(

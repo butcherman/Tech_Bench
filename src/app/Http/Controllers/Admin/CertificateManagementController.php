@@ -44,6 +44,29 @@ class CertificateManagementController extends Controller
             ? $profile->acmeAttempts()->with('certificateRequest')->latest()->get()
             : collect();
 
+        $deploymentEvents = $profile
+            ? $profile->events()
+                ->whereIn('event_type', [
+                    'certificate.deployed',
+                    'certificate.deployment_failed',
+                    'certificate.deployment_state_sync_failed',
+                    'certificate.deployment_state_reconciled',
+                ])
+                ->orderByDesc('created_at')
+                ->orderByDesc('event_id')
+                ->limit(10)
+                ->get()
+                ->map(fn ($event) => [
+                    'id' => $event->event_id,
+                    'certificateId' => $event->certificate_id,
+                    'eventType' => $event->event_type,
+                    'status' => $event->status,
+                    'message' => $event->message,
+                    'createdAtLabel' => $event->created_at?->format('M j, Y g:i A'),
+                ])
+                ->values()
+            : collect();
+
         return Inertia::render('Admin/Security/Certificates', [
             'profile' => $profile ? [
                 'name' => $profile->name,
@@ -51,6 +74,7 @@ class CertificateManagementController extends Controller
                 'consumer' => $profile->consumer,
             ] : null,
             'activeCertificate' => $active ? $this->certificateData($active) : null,
+            'deploymentEvents' => $deploymentEvents,
             'certificates' => $certificates->map(
                 fn (Certificate $certificate) => $this->certificateData($certificate)
             )->values(),
