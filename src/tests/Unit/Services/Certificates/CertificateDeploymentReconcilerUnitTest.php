@@ -69,6 +69,34 @@ class CertificateDeploymentReconcilerUnitTest extends TestCase
         ]);
     }
 
+    public function test_it_does_not_reconcile_certificates_outside_their_validity_period(): void
+    {
+        $profile = $this->profile();
+        $previous = $this->certificate($profile, CertificateStatus::Active, 'old');
+
+        $expired = $this->certificate($profile, CertificateStatus::Valid, 'expired');
+        $expired->forceFill(['expires_at' => now()->subSecond()])->save();
+        $this->failedSyncEvent($profile, $expired);
+
+        $notYetValid = $this->certificate($profile, CertificateStatus::Valid, 'future');
+        $notYetValid->forceFill(['not_before' => now()->addSecond()])->save();
+        $this->failedSyncEvent($profile, $notYetValid);
+
+        $sidecar = Mockery::mock(SidecarCertificateClient::class);
+        $sidecar->shouldNotReceive('liveFingerprint');
+        $this->instance(SidecarCertificateClient::class, $sidecar);
+
+        $result = app(CertificateDeploymentReconciler::class)->reconcile();
+
+        $this->assertSame(['reconciled' => 0, 'pending' => 2, 'failed' => 0], $result);
+        $this->assertSame(CertificateStatus::Active, $previous->fresh()->status);
+        $this->assertSame(CertificateStatus::Valid, $expired->fresh()->status);
+        $this->assertSame(CertificateStatus::Valid, $notYetValid->fresh()->status);
+        $this->assertDatabaseMissing('certificate_events', [
+            'event_type' => 'certificate.deployment_state_reconciled',
+        ]);
+    }
+
     public function test_it_does_not_process_the_same_sync_failure_twice(): void
     {
         $profile = $this->profile();

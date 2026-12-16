@@ -44,7 +44,10 @@ class CertificateDeploymentReconciler
 
                 $certificate = $event->certificate;
 
-                if (! in_array($certificate->status, [CertificateStatus::Valid, CertificateStatus::Active], true)) {
+                if (
+                    ! in_array($certificate->status, [CertificateStatus::Valid, CertificateStatus::Active], true) ||
+                    ! $this->isCurrentlyValid($certificate)
+                ) {
                     $results['pending']++;
 
                     continue;
@@ -68,7 +71,10 @@ class CertificateDeploymentReconciler
                         ->lockForUpdate()
                         ->firstOrFail();
 
-                    if (! in_array($lockedCertificate->status, [CertificateStatus::Valid, CertificateStatus::Active], true)) {
+                    if (
+                        ! in_array($lockedCertificate->status, [CertificateStatus::Valid, CertificateStatus::Active], true) ||
+                        ! $this->isCurrentlyValid($lockedCertificate)
+                    ) {
                         return false;
                     }
 
@@ -123,6 +129,14 @@ class CertificateDeploymentReconciler
         }
 
         return $results;
+    }
+
+    private function isCurrentlyValid(Certificate $certificate): bool
+    {
+        return $certificate->not_before !== null
+            && ! $certificate->not_before->isFuture()
+            && $certificate->expires_at !== null
+            && $certificate->expires_at->isFuture();
     }
 
     private function verificationHostname(Certificate $certificate): string
