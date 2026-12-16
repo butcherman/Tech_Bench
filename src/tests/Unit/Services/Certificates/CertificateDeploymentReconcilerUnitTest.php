@@ -79,7 +79,7 @@ class CertificateDeploymentReconcilerUnitTest extends TestCase
         $this->failedSyncEvent($profile, $expired);
 
         $notYetValid = $this->certificate($profile, CertificateStatus::Valid, 'future');
-        $notYetValid->forceFill(['not_before' => now()->addSecond()])->save();
+        $notYetValid->forceFill(['not_before' => now()->addDay()])->save();
         $this->failedSyncEvent($profile, $notYetValid);
 
         $sidecar = Mockery::mock(SidecarCertificateClient::class);
