@@ -101,6 +101,8 @@ class AcmeCertificateControllerTest extends TestCase
     public function test_process_and_issue_cannot_access_attempts_outside_the_tech_bench_web_profile(): void
     {
         $user = User::factory()->createQuietly(['role_id' => 1]);
+        $this->makeProfile();
+
         $otherProfile = CertificateProfile::create([
             'identifier' => 'another-profile',
             'name' => 'Another Profile',
