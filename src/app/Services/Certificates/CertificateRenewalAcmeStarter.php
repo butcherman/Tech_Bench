@@ -14,7 +14,7 @@ use Throwable;
 
 class CertificateRenewalAcmeStarter
 {
-    private const REQUEST_LOCK_SECONDS = 300;
+    private const REQUEST_LOCK_SECONDS = 1800;
 
     public function __construct(
         private readonly AcmeOrderService $orders,

@@ -39,7 +39,7 @@ class CertificateRenewalAcmeStarterUnitTest extends TestCase
     public function test_it_skips_a_request_when_another_process_holds_its_start_lock(): void
     {
         $request = $this->createRenewalRequest();
-        $lock = Cache::store('array')->lock('certificate-renewal-acme-start:'.$request->request_id, 300);
+        $lock = Cache::store('array')->lock('certificate-renewal-acme-start:'.$request->request_id, 1800);
 
         $this->assertTrue($lock->get());
 
