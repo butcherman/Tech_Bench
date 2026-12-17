@@ -156,10 +156,31 @@ class CertificateImportService
                 $privateKeyPath,
                 $request
             ): Certificate {
+                // Multiple ACME attempts can target one request. Lock and
+                // re-check the request here so only one can fulfill it.
+                $lockedRequest = null;
+
+                if ($request !== null) {
+                    $lockedRequest = CertificateRequest::query()
+                        ->lockForUpdate()
+                        ->find($request->request_id);
+
+                    if (
+                        ! $lockedRequest ||
+                        $lockedRequest->status !== CertificateRequestStatus::Pending
+                    ) {
+                        throw new InvalidArgumentException('Only pending certificate requests can be fulfilled.');
+                    }
+
+                    if ($lockedRequest->profile_id !== $profile->profile_id) {
+                        throw new InvalidArgumentException('The certificate request does not belong to the supplied profile.');
+                    }
+                }
+
                 $metadata = $result->metadata;
 
                 $certificate = Certificate::create([
-                    'profile_id' => $profile->profile_id,
+                    'profile_id' => $lockedRequest?->profile_id ?? $profile->profile_id,
                     'source' => $source,
                     'status' => CertificateStatus::Valid,
                     'common_name' => $metadata['common_name'] ?? '',
@@ -177,19 +198,19 @@ class CertificateImportService
                     'issued_at' => $metadata['not_before'],
                 ]);
 
-                if ($request !== null) {
-                    $request->update([
+                if ($lockedRequest !== null) {
+                    $lockedRequest->update([
                         'status' => CertificateRequestStatus::Fulfilled,
                         'completed_at' => now(),
                     ]);
                 }
 
-                $profile->events()->create([
+                ($lockedRequest?->profile ?? $profile)->events()->create([
                     'certificate_id' => $certificate->certificate_id,
-                    'request_id' => $request?->request_id,
-                    'event_type' => $request === null ? 'certificate.imported' : 'certificate_request.fulfilled',
+                    'request_id' => $lockedRequest?->request_id,
+                    'event_type' => $lockedRequest === null ? 'certificate.imported' : 'certificate_request.fulfilled',
                     'status' => 'success',
-                    'message' => $request === null
+                    'message' => $lockedRequest === null
                         ? 'A certificate was imported and passed validation.'
                         : 'The issued certificate matched the pending CSR and passed validation.',
                     'metadata' => [
