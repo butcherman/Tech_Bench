@@ -6,6 +6,7 @@ use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
 use App\Models\CertificateAcmeAttempt;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -24,6 +25,29 @@ class AcmeAuthorizationService
      * @return array{status: string, valid: array<int, string>, pending: array<int, string>}
      */
     public function acknowledgeAndCheck(CertificateAcmeAttempt $attempt): array
+    {
+        $lock = Cache::lock('certificate-acme-authorize:'.$attempt->attempt_id, 300);
+
+        if (! $lock->get()) {
+            $pending = collect($attempt->challenges ?? [])
+                ->pluck('identifier')
+                ->filter(fn ($identifier) => is_string($identifier))
+                ->values()
+                ->all();
+
+            return ['status' => 'pending', 'valid' => [], 'pending' => $pending];
+        }
+
+        try {
+            $attempt->refresh();
+
+            return $this->acknowledgeAndCheckLocked($attempt);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function acknowledgeAndCheckLocked(CertificateAcmeAttempt $attempt): array
     {
         if ($attempt->status !== CertificateAcmeAttemptStatus::PendingChallenge) {
             throw new RuntimeException('Only pending ACME attempts can be acknowledged.');

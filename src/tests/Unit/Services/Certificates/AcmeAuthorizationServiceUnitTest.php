@@ -11,6 +11,7 @@ use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
 use App\Services\Certificates\AcmeAuthorizationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -213,6 +214,27 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
         $this->assertSame(CertificateAcmeAttemptStatus::Failed, $attempt->fresh()->status);
         $this->assertSame('authorization_validation_failed', $attempt->fresh()->failure_code);
         $this->assertNotNull($attempt->fresh()->completed_at);
+    }
+
+    public function test_it_does_not_fail_an_attempt_when_another_process_holds_the_authorization_lock(): void
+    {
+        [$attempt] = $this->createAttempt([
+            $this->challenge('https://acme.example/authz/1', 'https://acme.example/challenge/1', 'verified', 'example.com'),
+        ]);
+
+        $lock = Cache::lock('certificate-acme-authorize:'.$attempt->attempt_id, 300);
+        $this->assertTrue($lock->get());
+
+        try {
+            $result = app(AcmeAuthorizationService::class)->acknowledgeAndCheck($attempt);
+
+            $this->assertSame('pending', $result['status']);
+            $this->assertSame(['example.com'], $result['pending']);
+            $this->assertSame(CertificateAcmeAttemptStatus::PendingChallenge, $attempt->fresh()->status);
+            $this->assertNull($attempt->fresh()->failure_code);
+        } finally {
+            $lock->release();
+        }
     }
 
     private function challenge(string $authorizationUrl, ?string $challengeUrl, string $status, string $identifier): array
