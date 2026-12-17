@@ -6,7 +6,6 @@ use App\Enums\CertificateRequestStatus;
 use App\Enums\CertificateSource;
 use App\Enums\CertificateStatus;
 use App\Models\Certificate;
-use App\Models\CertificateEvent;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
 use Illuminate\Support\Facades\Crypt;
@@ -64,32 +63,8 @@ class CertificateImportService
         CertificateRequest $request,
         string $certificatePem,
         ?string $intermediatePem = null,
-        ?string $trustedCaBundle = null,
-        ?int $acmeAttemptId = null
+        ?string $trustedCaBundle = null
     ): Certificate {
-        // The event and certificate are committed in the same transaction. If
-        // the process died after import but before the ACME attempt was marked
-        // issued, this lets that exact attempt safely resume without creating
-        // a second certificate.
-        if ($acmeAttemptId !== null) {
-            $completedEvent = CertificateEvent::query()
-                ->where('request_id', $request->request_id)
-                ->where('event_type', 'certificate_request.fulfilled')
-                ->where('status', 'success')
-                ->where('metadata->acme_attempt_id', $acmeAttemptId)
-                ->first();
-
-            if ($completedEvent !== null) {
-                $certificate = $completedEvent->certificate;
-
-                if (! $certificate || $certificate->profile_id !== $request->profile_id) {
-                    throw new RuntimeException('The completed ACME fulfillment event is missing its certificate.');
-                }
-
-                return $certificate;
-            }
-        }
-
         if ($request->status !== CertificateRequestStatus::Pending) {
             throw new InvalidArgumentException('Only pending certificate requests can be fulfilled.');
         }
@@ -179,8 +154,7 @@ class CertificateImportService
                 $certificatePath,
                 $chainPath,
                 $privateKeyPath,
-                $request,
-                $acmeAttemptId
+                $request
             ): Certificate {
                 // Multiple ACME attempts can target one request. Lock and
                 // re-check the request here so only one can fulfill it.
@@ -243,9 +217,6 @@ class CertificateImportService
                         'source' => $source->value,
                         'fingerprint' => $metadata['fingerprint'],
                         'expires_at' => $metadata['expires_at'],
-                        ...($acmeAttemptId !== null && $lockedRequest !== null
-                            ? ['acme_attempt_id' => $acmeAttemptId]
-                            : []),
                     ],
                 ]);
 

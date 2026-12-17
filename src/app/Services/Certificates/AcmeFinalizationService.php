@@ -69,8 +69,8 @@ class AcmeFinalizationService
 
             $request = $attempt->certificateRequest;
 
-            if (! $request || ! in_array($request->status->value, ['pending', 'fulfilled'], true)) {
-                throw new RuntimeException('A pending or previously fulfilled certificate request is required to finalize this ACME order.');
+            if (! $request || $request->status->value !== 'pending') {
+                throw new RuntimeException('A pending certificate request is required to finalize this ACME order.');
             }
 
             $account = $attempt->account;
@@ -188,7 +188,7 @@ class AcmeFinalizationService
 
             // The importer parses the complete PEM bundle, separating the leaf
             // certificate from its intermediates before validating and storing it.
-            $certificate = $this->importer->fulfillRequest($request, $certificatePem, acmeAttemptId: $attempt->attempt_id);
+            $certificate = $this->importer->fulfillRequest($request, $certificatePem);
 
             $attempt->forceFill([
                 'status' => CertificateAcmeAttemptStatus::Issued,
