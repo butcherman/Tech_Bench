@@ -5,6 +5,7 @@ namespace Tests\Unit\Services\Certificates;
 use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
 use App\Enums\CertificateKeyAlgorithm;
+use App\Enums\CertificateSource;
 use App\Models\Certificate;
 use App\Models\CertificateAcmeAccount;
 use App\Models\CertificateAcmeAttempt;
