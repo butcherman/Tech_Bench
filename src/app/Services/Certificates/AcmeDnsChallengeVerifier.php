@@ -4,7 +4,10 @@ namespace App\Services\Certificates;
 
 use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateRequestStatus;
 use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateRequest;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
 
@@ -86,12 +89,41 @@ class AcmeDnsChallengeVerifier
 
             return array_values(array_unique($verified));
         } catch (Throwable $exception) {
-            $attempt->forceFill([
-                'status' => CertificateAcmeAttemptStatus::Failed,
-                'failure_code' => 'dns_challenge_verification_failed',
-                'failure_message' => $exception->getMessage(),
-                'completed_at' => now(),
-            ])->save();
+            DB::transaction(function () use ($attempt, $exception): void {
+                $lockedAttempt = CertificateAcmeAttempt::query()
+                    ->lockForUpdate()
+                    ->find($attempt->getKey());
+
+                if (! $lockedAttempt) {
+                    return;
+                }
+
+                if ($lockedAttempt->status === CertificateAcmeAttemptStatus::PendingChallenge) {
+                    $lockedAttempt->forceFill([
+                        'status' => CertificateAcmeAttemptStatus::Failed,
+                        'failure_code' => 'dns_challenge_verification_failed',
+                        'failure_message' => $exception->getMessage(),
+                        'completed_at' => now(),
+                    ])->save();
+                }
+
+                $request = $lockedAttempt->certificateRequest;
+
+                if (
+                    $lockedAttempt->status === CertificateAcmeAttemptStatus::Failed &&
+                    $request?->renewal_of_certificate_id !== null
+                ) {
+                    CertificateRequest::query()
+                        ->whereKey($request->request_id)
+                        ->where('status', CertificateRequestStatus::Pending->value)
+                        ->update([
+                            'status' => CertificateRequestStatus::Failed->value,
+                            'completed_at' => now(),
+                        ]);
+                }
+            });
+
+            $attempt->refresh();
 
             throw $exception;
         }
