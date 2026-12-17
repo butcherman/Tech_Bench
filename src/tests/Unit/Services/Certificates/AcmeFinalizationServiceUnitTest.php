@@ -13,6 +13,7 @@ use App\Models\CertificateRequest;
 use App\Services\Certificates\AcmeFinalizationService;
 use App\Services\Certificates\CertificateImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -33,6 +34,7 @@ class AcmeFinalizationServiceUnitTest extends TestCase
             'certificate-management.acme.timeout' => 30,
             'certificate-management.acme.order_poll_attempts' => 3,
             'certificate-management.acme.order_poll_delay_ms' => 0,
+            'cache.default' => 'array',
         ]);
 
         Storage::fake('security');
@@ -90,6 +92,43 @@ class AcmeFinalizationServiceUnitTest extends TestCase
 
             return is_string($decoded['csr'] ?? null) && $decoded['csr'] !== '';
         });
+    }
+
+    public function test_it_does_not_finalize_an_attempt_while_another_process_holds_its_lock(): void
+    {
+        [$attempt] = $this->createProcessingAttempt();
+
+        $lock = Cache::lock('certificate-acme-finalize:'.$attempt->attempt_id, 300);
+        $this->assertTrue($lock->get());
+
+        try {
+            $result = app(AcmeFinalizationService::class)->finalize($attempt);
+
+            $this->assertSame('pending', $result['status']);
+            $this->assertNull($result['certificate']);
+            $this->assertSame(CertificateAcmeAttemptStatus::Processing, $attempt->fresh()->status);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function test_it_rechecks_attempt_state_after_acquiring_the_finalization_lock(): void
+    {
+        [$attempt] = $this->createProcessingAttempt();
+
+        $attempt->forceFill([
+            'status' => CertificateAcmeAttemptStatus::Issued,
+            'completed_at' => now(),
+        ])->save();
+
+        try {
+            app(AcmeFinalizationService::class)->finalize($attempt);
+            $this->fail('Expected an already-issued attempt to be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('Only authorized ACME attempts', $exception->getMessage());
+        }
+
+        $this->assertSame(CertificateAcmeAttemptStatus::Issued, $attempt->fresh()->status);
     }
 
     public function test_it_leaves_an_order_processing_when_bounded_polling_does_not_reach_valid(): void
