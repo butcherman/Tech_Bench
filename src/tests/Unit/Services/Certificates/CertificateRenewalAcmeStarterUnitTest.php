@@ -1,26 +1,26 @@
 <?php
 
-namespace Tests\\Unit\\Services\\Certificates;
+namespace Tests\Unit\Services\Certificates;
 
-use App\\Enums\\CertificateAcmeAttemptStatus;
-use App\\Enums\\CertificateAcmeChallengeType;
-use App\\Enums\\CertificateKeyAlgorithm;
-use App\\Enums\\CertificateRequestStatus;
-use App\\Enums\\CertificateSource;
-use App\\Enums\\CertificateStatus;
-use App\\Models\\Certificate;
-use App\\Models\\CertificateAcmeAttempt;
-use App\\Models\\CertificateProfile;
-use App\\Models\\CertificateRequest;
-use App\\Services\\Certificates\\AcmeChallengeService;
-use App\\Services\\Certificates\\AcmeOrderService;
-use App\\Services\\Certificates\\CertificateRenewalAcmeRetryPolicy;
-use App\\Services\\Certificates\\CertificateRenewalAcmeStarter;
-use App\\Services\\Certificates\\CertificateRenewalFailureNotifier;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Cache;
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateKeyAlgorithm;
+use App\Enums\CertificateRequestStatus;
+use App\Enums\CertificateSource;
+use App\Enums\CertificateStatus;
+use App\Models\Certificate;
+use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateProfile;
+use App\Models\CertificateRequest;
+use App\Services\Certificates\AcmeChallengeService;
+use App\Services\Certificates\AcmeOrderService;
+use App\Services\Certificates\CertificateRenewalAcmeRetryPolicy;
+use App\Services\Certificates\CertificateRenewalAcmeStarter;
+use App\Services\Certificates\CertificateRenewalFailureNotifier;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Mockery;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class CertificateRenewalAcmeStarterUnitTest extends TestCase
 {
