@@ -24,6 +24,13 @@ class CertificateDeploymentService
      */
     public function deploy(Certificate $certificate): Certificate
     {
+        return app(CertificateDeploymentLock::class)->run(
+            fn (): Certificate => $this->deployLocked($certificate),
+        );
+    }
+
+    private function deployLocked(Certificate $certificate): Certificate
+    {
         $certificate->loadMissing('profile');
 
         if ($certificate->status !== CertificateStatus::Valid) {

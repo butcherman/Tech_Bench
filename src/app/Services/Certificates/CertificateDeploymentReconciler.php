@@ -19,6 +19,13 @@ class CertificateDeploymentReconciler
      */
     public function reconcile(): array
     {
+        return app(CertificateDeploymentLock::class)->run(
+            fn (): array => $this->reconcileLocked(),
+        );
+    }
+
+    private function reconcileLocked(): array
+    {
         $results = ['reconciled' => 0, 'pending' => 0, 'failed' => 0];
 
         $events = CertificateEvent::query()
