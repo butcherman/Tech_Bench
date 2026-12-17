@@ -9,6 +9,7 @@ use App\Enums\CertificateRequestStatus;
 use App\Enums\CertificateSource;
 use App\Enums\CertificateStatus;
 use App\Models\Certificate;
+use App\Models\CertificateAcmeAccount;
 use App\Models\CertificateAcmeAttempt;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
@@ -67,8 +68,19 @@ class CertificateRenewalAcmeStarterUnitTest extends TestCase
     public function test_it_creates_only_one_order_and_prepares_its_challenges_for_an_unattempted_request(): void
     {
         $request = $this->createRenewalRequest();
+        $account = CertificateAcmeAccount::query()->create([
+            'directory_url' => 'https://acme.example/directory',
+            'directory_hash' => hash('sha256', 'https://acme.example/directory'),
+            'account_url' => 'https://acme.example/acct/123',
+            'contact_email' => 'admin@example.test',
+            'private_key_path' => 'acme/accounts/test/account.key.enc',
+            'status' => 'registered',
+            'registered_at' => now(),
+        ]);
+
         $attempt = new CertificateAcmeAttempt([
             'profile_id' => $request->profile_id,
+            'account_id' => $account->account_id,
             'request_id' => $request->request_id,
             'challenge_type' => CertificateAcmeChallengeType::Http01,
             'status' => CertificateAcmeAttemptStatus::PendingChallenge,
