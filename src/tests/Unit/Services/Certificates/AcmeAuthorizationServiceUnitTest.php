@@ -259,7 +259,7 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
         ]);
 
         [$attempt] = $this->createAttempt([
-            $this->challenge('https://acme.example/authz/1', null, 'verified', 'example.com'),
+            $this->challenge('https://acme.example/authz/1', 'https://acme.example/challenge/1', 'verified', 'example.com'),
         ], CertificateAcmeChallengeType::Dns01, $certificate->certificate_id);
 
         Http::fakeSequence()
@@ -269,7 +269,8 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
                 'newOrder' => 'https://acme.example/new-order',
             ])
             ->push('', 200, ['Replay-Nonce' => 'nonce-1'])
-            ->push(['status' => 'invalid'], 200, ['Replay-Nonce' => 'nonce-2']);
+            ->push(['status' => 'pending'], 200, ['Replay-Nonce' => 'nonce-2'])
+            ->push(['status' => 'invalid'], 200, ['Replay-Nonce' => 'nonce-3']);
 
         try {
             app(AcmeAuthorizationService::class)->acknowledgeAndCheck($attempt);
