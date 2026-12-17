@@ -5,7 +5,10 @@ namespace App\Services\Certificates;
 use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
 use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateEvent;
+use App\Models\CertificateRequest;
 use App\Models\CertificateProfile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -144,19 +147,41 @@ class CertificateRenewalHttpAcmeProcessor
             return;
         }
 
-        $attempt->profile->events()->create([
-            'certificate_id' => $request->renewal_of_certificate_id,
-            'request_id' => $request->request_id,
-            'event_type' => $eventType,
-            'status' => $status,
-            'message' => $status === 'issued'
-                ? 'The ACME renewal certificate was issued and imported; it has not been installed.'
-                : 'The ACME renewal attempt failed.',
-            'metadata' => [
-                'attempt_id' => $attempt->attempt_id,
-                'challenge_type' => $attempt->challenge_type->value,
-                ...$metadata,
-            ],
-        ]);
+        DB::transaction(function () use ($attempt, $request, $eventType, $status, $metadata): void {
+            // Serialize event creation per renewal request and make replayed
+            // processor results idempotent for this attempt and event type.
+            $lockedRequest = CertificateRequest::query()
+                ->lockForUpdate()
+                ->find($request->request_id);
+
+            if (! $lockedRequest) {
+                return;
+            }
+
+            $alreadyRecorded = CertificateEvent::query()
+                ->where('request_id', $lockedRequest->request_id)
+                ->where('event_type', $eventType)
+                ->where('metadata->attempt_id', $attempt->attempt_id)
+                ->exists();
+
+            if ($alreadyRecorded) {
+                return;
+            }
+
+            $lockedRequest->profile->events()->create([
+                'certificate_id' => $lockedRequest->renewal_of_certificate_id,
+                'request_id' => $lockedRequest->request_id,
+                'event_type' => $eventType,
+                'status' => $status,
+                'message' => $status === 'issued'
+                    ? 'The ACME renewal certificate was issued and imported; it has not been installed.'
+                    : 'The ACME renewal attempt failed.',
+                'metadata' => [
+                    'attempt_id' => $attempt->attempt_id,
+                    'challenge_type' => $attempt->challenge_type->value,
+                    ...$metadata,
+                ],
+            ]);
+        });
     }
 }

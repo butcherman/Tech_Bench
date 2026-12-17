@@ -73,7 +73,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
 
         $finalization = Mockery::mock(AcmeFinalizationService::class);
         $finalization->shouldReceive('finalize')
-            ->once()
+            ->twice()
             ->with(Mockery::on(fn (CertificateAcmeAttempt $attempt): bool =>
                 $attempt->is($renewalAttempt)
             ))
@@ -98,6 +98,20 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         ]);
         $this->assertSame(CertificateAcmeAttemptStatus::Processing, $renewalAttempt->fresh()->status);
         $this->assertSame(CertificateStatus::Active, $sourceCertificate->fresh()->status);
+
+        // Replaying an issued result for the same attempt must not duplicate
+        // the renewal event if a processor run is repeated.
+        $replayedResults = (new CertificateRenewalHttpAcmeProcessor(
+            $verifier,
+            $authorizations,
+            $finalization,
+            $notifier,
+        ))->process();
+
+        $this->assertSame(['issued' => 1, 'waiting' => 0, 'failed' => 0], $replayedResults);
+        $this->assertSame(1, $renewalRequest->events()
+            ->where('event_type', 'certificate.renewal_acme_issued')
+            ->count());
     }
 
     public function test_it_marks_expired_http_renewal_challenges_failed_without_contacting_acme(): void
