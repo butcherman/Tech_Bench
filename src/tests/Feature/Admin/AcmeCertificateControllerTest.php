@@ -120,7 +120,7 @@ class AcmeCertificateControllerTest extends TestCase
                 ->post(route('admin.certificates.requests.acme', $renewalRequest->request_id), [
                     'challenge_type' => 'http-01',
                 ])
-                ->assertSessionHasErrors(['acme'], 'acme_error');
+                ->assertSessionHasErrors(['acme'], null, 'acme_error');
         } finally {
             $lock->release();
         }
