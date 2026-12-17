@@ -4,6 +4,7 @@ namespace App\Services\Certificates;
 
 use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateRequestStatus;
 use App\Models\CertificateAcmeAttempt;
 use App\Models\CertificateEvent;
 use App\Models\CertificateRequest;
@@ -62,6 +63,13 @@ class CertificateRenewalFailureNotifier
                 'failure_code' => $latest->failure_code,
             ],
         ]);
+
+        // Close the renewal request so the planner can create a fresh request
+        // on its next run. The currently active certificate is not modified.
+        $request->forceFill([
+            'status' => CertificateRequestStatus::Failed,
+            'completed_at' => now(),
+        ])->save();
 
         $recipients = $this->getUsersWithPermission('App Settings')
             ->filter(fn (User $user): bool => $user->checkUserSetting('Receive Email Notifications'));

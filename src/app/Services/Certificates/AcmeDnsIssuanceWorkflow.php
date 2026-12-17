@@ -6,7 +6,9 @@ use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
 use App\Models\Certificate;
 use App\Models\CertificateAcmeAttempt;
+use App\Enums\CertificateRequestStatus;
 use RuntimeException;
+use Throwable;
 
 class AcmeDnsIssuanceWorkflow
 {
@@ -26,6 +28,7 @@ class AcmeDnsIssuanceWorkflow
      */
     public function process(CertificateAcmeAttempt $attempt): array
     {
+        try {
         if ($attempt->status === CertificateAcmeAttemptStatus::PendingChallenge) {
             $challenges = $attempt->challenges;
 
@@ -63,5 +66,25 @@ class AcmeDnsIssuanceWorkflow
             'status' => $result['status'] === 'issued' ? 'issued' : 'issuance_pending',
             'certificate' => $result['certificate'],
         ];
+        } catch (Throwable $exception) {
+            $attempt->refresh();
+
+            if ($attempt->status === CertificateAcmeAttemptStatus::Failed) {
+                $request = $attempt->certificateRequest;
+
+                if (
+                    $request &&
+                    $request->renewal_of_certificate_id &&
+                    $request->status === CertificateRequestStatus::Pending
+                ) {
+                    $request->forceFill([
+                        'status' => CertificateRequestStatus::Failed,
+                        'completed_at' => now(),
+                    ])->save();
+                }
+            }
+
+            throw $exception;
+        }
     }
 }
