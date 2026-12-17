@@ -45,12 +45,20 @@ class AcmeFinalizationServiceUnitTest extends TestCase
         [$attempt] = $this->createProcessingAttempt();
         $certificate = new Certificate;
 
-        $this->mock(CertificateImportService::class, function ($mock) use ($certificate): void {
+        $this->mock(CertificateImportService::class, function ($mock) use ($certificate, $attempt): void {
             $mock->shouldReceive('fulfillRequest')
                 ->once()
-                ->withArgs(fn (CertificateRequest $request, string $pem): bool =>
-                    $request->request_id > 0 && str_contains($pem, '-----BEGIN CERTIFICATE-----')
-                )
+                ->withArgs(function (
+                    CertificateRequest $request,
+                    string $pem,
+                    ?string $intermediatePem = null,
+                    ?string $trustedCaBundle = null,
+                    ?int $acmeAttemptId = null,
+                ) use ($attempt): bool {
+                    return $request->request_id > 0
+                        && str_contains($pem, '-----BEGIN CERTIFICATE-----')
+                        && $acmeAttemptId === $attempt->attempt_id;
+                })
                 ->andReturn($certificate);
         });
 
@@ -92,6 +100,55 @@ class AcmeFinalizationServiceUnitTest extends TestCase
 
             return is_string($decoded['csr'] ?? null) && $decoded['csr'] !== '';
         });
+    }
+
+
+    public function test_it_recovers_a_fulfilled_request_for_the_same_acme_attempt(): void
+    {
+        [$attempt, $request] = $this->createProcessingAttempt();
+        $request->update([
+            'status' => 'fulfilled',
+            'completed_at' => now(),
+        ]);
+
+        $certificate = new Certificate;
+
+        $this->mock(CertificateImportService::class, function ($mock) use ($certificate, $attempt): void {
+            $mock->shouldReceive('fulfillRequest')
+                ->once()
+                ->withArgs(function (
+                    CertificateRequest $receivedRequest,
+                    string $pem,
+                    ?string $intermediatePem = null,
+                    ?string $trustedCaBundle = null,
+                    ?int $acmeAttemptId = null,
+                ) use ($request, $attempt): bool {
+                    return $receivedRequest->request_id === $request->request_id
+                        && str_contains($pem, '-----BEGIN CERTIFICATE-----')
+                        && $acmeAttemptId === $attempt->attempt_id;
+                })
+                ->andReturn($certificate);
+        });
+
+        Http::fakeSequence()
+            ->push([
+                'newNonce' => 'https://acme.example/new-nonce',
+                'newAccount' => 'https://acme.example/new-account',
+                'newOrder' => 'https://acme.example/new-order',
+            ])
+            ->push('', 200, ['Replay-Nonce' => 'nonce-1'])
+            ->push(['status' => 'processing'], 200, ['Replay-Nonce' => 'nonce-2'])
+            ->push([
+                'status' => 'valid',
+                'certificate' => 'https://acme.example/cert/123',
+            ], 200, ['Replay-Nonce' => 'nonce-3'])
+            ->push("-----BEGIN CERTIFICATE-----\\nY2VydA==\\n-----END CERTIFICATE-----", 200, ['Replay-Nonce' => 'nonce-4']);
+
+        $result = app(AcmeFinalizationService::class)->finalize($attempt);
+
+        $this->assertSame('issued', $result['status']);
+        $this->assertSame($certificate, $result['certificate']);
+        $this->assertSame(CertificateAcmeAttemptStatus::Issued, $attempt->fresh()->status);
     }
 
     public function test_it_does_not_finalize_an_attempt_while_another_process_holds_its_lock(): void
