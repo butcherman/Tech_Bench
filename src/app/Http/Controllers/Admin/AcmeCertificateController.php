@@ -18,6 +18,7 @@ use App\Services\Certificates\AcmeDnsIssuanceWorkflow;
 use App\Services\Certificates\AcmeOrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use RuntimeException;
@@ -58,17 +59,36 @@ class AcmeCertificateController extends Controller
 
         $pendingRequest = $this->certificateRequest($certificateRequest);
 
-        try {
-            $attempt = $orders->create(
-                $pendingRequest,
-                CertificateAcmeChallengeType::from($data['challenge_type']),
-            );
+        // The scheduled renewal starter uses this same request-scoped lock.
+        // Manual order creation must participate so both entry points cannot
+        // create concurrent ACME orders for one renewal request.
+        $lock = null;
 
-            $challenges->prepare($attempt);
-        } catch (InvalidArgumentException|RuntimeException $exception) {
-            throw ValidationException::withMessages([
-                'acme' => $exception->getMessage(),
-            ])->errorBag('acme_error');
+        if ($pendingRequest->renewal_of_certificate_id !== null) {
+            $lock = Cache::lock('certificate-renewal-acme-start:'.$pendingRequest->request_id, 1800);
+
+            if (! $lock->get()) {
+                throw ValidationException::withMessages([
+                    'acme' => 'An ACME order is already being started for this renewal request. Please try again shortly.',
+                ])->errorBag('acme_error');
+            }
+        }
+
+        try {
+            try {
+                $attempt = $orders->create(
+                    $pendingRequest,
+                    CertificateAcmeChallengeType::from($data['challenge_type']),
+                );
+
+                $challenges->prepare($attempt);
+            } catch (InvalidArgumentException|RuntimeException $exception) {
+                throw ValidationException::withMessages([
+                    'acme' => $exception->getMessage(),
+                ])->errorBag('acme_error');
+            }
+        } finally {
+            $lock?->release();
         }
 
         return $this->redirectSuccess($attempt->challenge_type === CertificateAcmeChallengeType::Dns01

@@ -6,12 +6,18 @@ use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
 use App\Enums\CertificateKeyAlgorithm;
 use App\Enums\CertificateRequestStatus;
+use App\Enums\CertificateSource;
+use App\Enums\CertificateStatus;
+use App\Models\Certificate;
 use App\Models\CertificateAcmeAccount;
 use App\Models\CertificateAcmeAttempt;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
 use App\Models\User;
 use App\Services\Certificates\AcmeDnsIssuanceWorkflow;
+use App\Services\Certificates\AcmeOrderService;
+use App\Services\Certificates\AcmeChallengeService;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class AcmeCertificateControllerTest extends TestCase
@@ -68,6 +74,56 @@ class AcmeCertificateControllerTest extends TestCase
                 'contact_email' => 'not-an-email',
             ])
             ->assertSessionHasErrors(['contact_email'], 'default');
+    }
+
+    public function test_manual_order_creation_respects_the_lock_held_by_the_renewal_starter(): void
+    {
+        $user = User::factory()->createQuietly(['role_id' => 1]);
+        $profile = $this->makeProfile();
+
+        $certificate = Certificate::create([
+            'profile_id' => $profile->profile_id,
+            'source' => CertificateSource::Manual,
+            'status' => CertificateStatus::Active,
+            'common_name' => 'portal.example.test',
+            'subject' => ['commonName' => 'portal.example.test'],
+            'sans' => ['portal.example.test'],
+            'certificate_path' => 'certificates/test/certificate.crt',
+            'private_key_path' => 'certificates/test/private.key.enc',
+        ]);
+
+        $renewalRequest = CertificateRequest::create([
+            'profile_id' => $profile->profile_id,
+            'renewal_of_certificate_id' => $certificate->certificate_id,
+            'status' => CertificateRequestStatus::Pending,
+            'key_algorithm' => CertificateKeyAlgorithm::Rsa,
+            'key_size' => 2048,
+            'common_name' => 'portal.example.test',
+            'subject' => ['CN' => 'portal.example.test'],
+            'sans' => ['portal.example.test'],
+            'csr_path' => 'certificates/test/renewal.csr',
+            'private_key_path' => 'certificates/test/renewal.key.enc',
+            'requested_at' => now(),
+        ]);
+
+        $lock = Cache::lock('certificate-renewal-acme-start:'.$renewalRequest->request_id, 1800);
+        $this->assertTrue($lock->get());
+
+        $this->mock(AcmeOrderService::class)->shouldNotReceive('create');
+        $this->mock(AcmeChallengeService::class)->shouldNotReceive('prepare');
+
+        try {
+            $this->actingAs($user)
+                ->from(route('admin.certificates.index'))
+                ->post(route('admin.certificates.requests.acme', $renewalRequest->request_id), [
+                    'challenge_type' => 'http-01',
+                ])
+                ->assertSessionHasErrors(['acme'], 'acme_error');
+        } finally {
+            $lock->release();
+        }
+
+        $this->assertDatabaseCount('certificate_acme_attempts', 0);
     }
 
     public function test_process_and_issue_redirects_for_each_workflow_state(): void
