@@ -237,6 +237,49 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
         }
     }
 
+    public function test_dns_authorization_failure_closes_a_pending_renewal_request(): void
+    {
+        $profile = CertificateProfile::firstOrCreate(
+            ['identifier' => 'tech-bench-web'],
+            ['name' => 'Tech Bench Web', 'consumer' => 'nginx', 'renewal_enabled' => false],
+        );
+
+        $certificate = Certificate::create([
+            'profile_id' => $profile->profile_id,
+            'source' => CertificateSource::Manual,
+            'status' => CertificateStatus::Active,
+            'common_name' => 'example.com',
+            'subject' => ['commonName' => 'example.com'],
+            'sans' => ['example.com'],
+            'certificate_path' => 'certificates/test/certificate.crt',
+            'private_key_path' => 'certificates/test/private.key.enc',
+        ]);
+
+        [$attempt] = $this->createAttempt([
+            $this->challenge('https://acme.example/authz/1', null, 'verified', 'example.com'),
+        ], CertificateAcmeChallengeType::Dns01, $certificate->certificate_id);
+
+        Http::fakeSequence()
+            ->push([
+                'newNonce' => 'https://acme.example/new-nonce',
+                'newAccount' => 'https://acme.example/new-account',
+                'newOrder' => 'https://acme.example/new-order',
+            ])
+            ->push('', 200, ['Replay-Nonce' => 'nonce-1'])
+            ->push(['status' => 'invalid'], 200, ['Replay-Nonce' => 'nonce-2']);
+
+        try {
+            app(AcmeAuthorizationService::class)->acknowledgeAndCheck($attempt);
+            $this->fail('Expected DNS authorization to fail.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('rejected authorization', $exception->getMessage());
+        }
+
+        $this->assertSame(CertificateAcmeAttemptStatus::Failed, $attempt->fresh()->status);
+        $this->assertSame('failed', $attempt->certificateRequest->fresh()->status->value);
+        $this->assertNotNull($attempt->certificateRequest->fresh()->completed_at);
+    }
+
     private function challenge(string $authorizationUrl, ?string $challengeUrl, string $status, string $identifier): array
     {
         return [
