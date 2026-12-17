@@ -78,6 +78,8 @@ class AcmeCertificateControllerTest extends TestCase
 
     public function test_manual_order_creation_respects_the_lock_held_by_the_renewal_starter(): void
     {
+        config(['cache.default' => 'array']);
+
         $user = User::factory()->createQuietly(['role_id' => 1]);
         $profile = $this->makeProfile();
 
