@@ -204,6 +204,9 @@ class AcmeDnsChallengeVerifierUnitTest extends TestCase
         array $attributes = [],
         CertificateAcmeChallengeType $type = CertificateAcmeChallengeType::Dns01,
     ): CertificateAcmeAttempt {
+        $renewalOfCertificateId = $attributes['renewal_of_certificate_id'] ?? null;
+        unset($attributes['renewal_of_certificate_id']);
+
         $profile = CertificateProfile::firstOrCreate(
             ['identifier' => 'tech-bench-web'],
             ['name' => 'Tech Bench Web', 'consumer' => 'nginx', 'renewal_enabled' => false],
@@ -211,6 +214,7 @@ class AcmeDnsChallengeVerifierUnitTest extends TestCase
 
         $request = CertificateRequest::query()->create([
             'profile_id' => $profile->profile_id,
+            'renewal_of_certificate_id' => $renewalOfCertificateId,
             'status' => 'pending',
             'key_algorithm' => CertificateKeyAlgorithm::Rsa,
             'key_size' => 2048,
