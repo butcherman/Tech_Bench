@@ -5,6 +5,7 @@ namespace App\Services\Certificates;
 use App\Enums\CertificateAcmeAttemptStatus;
 use App\Models\Certificate;
 use App\Models\CertificateAcmeAttempt;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -27,6 +28,31 @@ class AcmeFinalizationService
      * @return array{status: string, certificate: ?Certificate}
      */
     public function finalize(CertificateAcmeAttempt $attempt): array
+    {
+        // All entry points (manual actions, DNS workflow, and scheduled HTTP
+        // renewals) share this lock so an order can only be imported once.
+        $lock = Cache::lock('certificate-acme-finalize:'.$attempt->attempt_id, 300);
+
+        if (! $lock->get()) {
+            return ['status' => 'pending', 'certificate' => null];
+        }
+
+        try {
+            // The caller may hold a stale model instance. Re-read state after
+            // acquiring the lock before making any ACME or import changes.
+            $attempt->refresh();
+
+            if ($attempt->status !== CertificateAcmeAttemptStatus::Processing) {
+                throw new RuntimeException('Only authorized ACME attempts can be finalized.');
+            }
+
+            return $this->finalizeLocked($attempt);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function finalizeLocked(CertificateAcmeAttempt $attempt): array
     {
         if ($attempt->status !== CertificateAcmeAttemptStatus::Processing) {
             throw new RuntimeException('Only authorized ACME attempts can be finalized.');
