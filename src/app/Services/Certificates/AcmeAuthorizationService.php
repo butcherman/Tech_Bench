@@ -4,9 +4,12 @@ namespace App\Services\Certificates;
 
 use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateRequestStatus;
 use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -197,12 +200,45 @@ class AcmeAuthorizationService
                 'pending' => array_values(array_unique($pending)),
             ];
         } catch (Throwable $exception) {
-            $attempt->forceFill([
-                'status' => CertificateAcmeAttemptStatus::Failed,
-                'failure_code' => 'authorization_validation_failed',
-                'failure_message' => $exception->getMessage(),
-                'completed_at' => now(),
-            ])->save();
+            DB::transaction(function () use ($attempt, $exception): void {
+                $lockedAttempt = CertificateAcmeAttempt::query()
+                    ->lockForUpdate()
+                    ->find($attempt->getKey());
+
+                if (! $lockedAttempt) {
+                    return;
+                }
+
+                if ($lockedAttempt->status === CertificateAcmeAttemptStatus::PendingChallenge) {
+                    $lockedAttempt->forceFill([
+                        'status' => CertificateAcmeAttemptStatus::Failed,
+                        'failure_code' => 'authorization_validation_failed',
+                        'failure_message' => $exception->getMessage(),
+                        'completed_at' => now(),
+                    ])->save();
+                }
+
+                // DNS-01 failures are terminal: the customer must start a new
+                // request after correcting the DNS record or authorization.
+                // HTTP-01 renewals remain open for the bounded retry policy.
+                $request = $lockedAttempt->certificateRequest;
+
+                if (
+                    $lockedAttempt->status === CertificateAcmeAttemptStatus::Failed &&
+                    $lockedAttempt->challenge_type === CertificateAcmeChallengeType::Dns01 &&
+                    $request?->renewal_of_certificate_id !== null
+                ) {
+                    CertificateRequest::query()
+                        ->whereKey($request->request_id)
+                        ->where('status', CertificateRequestStatus::Pending->value)
+                        ->update([
+                            'status' => CertificateRequestStatus::Failed->value,
+                            'completed_at' => now(),
+                        ]);
+                }
+            });
+
+            $attempt->refresh();
 
             throw $exception;
         }

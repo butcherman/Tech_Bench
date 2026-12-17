@@ -250,7 +250,7 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
         ];
     }
 
-    private function createAttempt(array $challenges, CertificateAcmeChallengeType $type = CertificateAcmeChallengeType::Dns01): array
+    private function createAttempt(array $challenges, CertificateAcmeChallengeType $type = CertificateAcmeChallengeType::Dns01, ?int $renewalOfCertificateId = null): array
     {
         $profile = CertificateProfile::firstOrCreate(
             ['identifier' => 'tech-bench-web'],
@@ -260,6 +260,7 @@ class AcmeAuthorizationServiceUnitTest extends TestCase
         $request = CertificateRequest::query()->create([
             'profile_id' => $profile->profile_id,
             'status' => 'pending',
+            'renewal_of_certificate_id' => $renewalOfCertificateId,
             'key_algorithm' => CertificateKeyAlgorithm::Rsa,
             'key_size' => 2048,
             'common_name' => 'example.com',
