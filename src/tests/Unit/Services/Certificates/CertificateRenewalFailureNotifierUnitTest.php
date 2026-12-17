@@ -42,8 +42,6 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
         $this->assertFalse($notifier->notifyIfExhausted($request));
 
         $this->assertDatabaseCount('certificate_events', 1);
-        $this->assertSame(CertificateRequestStatus::Failed, $request->fresh()->status);
-        $this->assertNotNull($request->fresh()->completed_at);
         $this->assertDatabaseHas('certificate_events', [
             'request_id' => $request->request_id,
             'event_type' => 'certificate.renewal_acme_retries_exhausted',

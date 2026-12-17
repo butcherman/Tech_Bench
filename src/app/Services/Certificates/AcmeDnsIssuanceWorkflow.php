@@ -4,9 +4,9 @@ namespace App\Services\Certificates;
 
 use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateRequestStatus;
 use App\Models\Certificate;
 use App\Models\CertificateAcmeAttempt;
-use App\Enums\CertificateRequestStatus;
 use RuntimeException;
 use Throwable;
 
@@ -29,43 +29,43 @@ class AcmeDnsIssuanceWorkflow
     public function process(CertificateAcmeAttempt $attempt): array
     {
         try {
-        if ($attempt->status === CertificateAcmeAttemptStatus::PendingChallenge) {
-            $challenges = $attempt->challenges;
+            if ($attempt->status === CertificateAcmeAttemptStatus::PendingChallenge) {
+                $challenges = $attempt->challenges;
 
-            if (! is_array($challenges) || $challenges === []) {
-                throw new RuntimeException('The ACME attempt does not contain prepared challenges.');
-            }
-
-            if ($attempt->challenge_type === CertificateAcmeChallengeType::Dns01) {
-                $hasPendingDnsRecords = collect($challenges)->contains(
-                    fn (mixed $challenge): bool => is_array($challenge)
-                        && ($challenge['status'] ?? null) === 'pending',
-                );
-
-                if ($hasPendingDnsRecords) {
-                    $this->dnsVerifier->verify($attempt);
+                if (! is_array($challenges) || $challenges === []) {
+                    throw new RuntimeException('The ACME attempt does not contain prepared challenges.');
                 }
+
+                if ($attempt->challenge_type === CertificateAcmeChallengeType::Dns01) {
+                    $hasPendingDnsRecords = collect($challenges)->contains(
+                        fn (mixed $challenge): bool => is_array($challenge)
+                            && ($challenge['status'] ?? null) === 'pending',
+                    );
+
+                    if ($hasPendingDnsRecords) {
+                        $this->dnsVerifier->verify($attempt);
+                    }
+                }
+
+                $authorization = $this->authorizations->acknowledgeAndCheck($attempt);
+
+                if ($authorization['status'] !== 'valid') {
+                    return ['status' => 'authorization_pending', 'certificate' => null];
+                }
+
+                $attempt->refresh();
             }
 
-            $authorization = $this->authorizations->acknowledgeAndCheck($attempt);
-
-            if ($authorization['status'] !== 'valid') {
-                return ['status' => 'authorization_pending', 'certificate' => null];
+            if ($attempt->status !== CertificateAcmeAttemptStatus::Processing) {
+                throw new RuntimeException('Only pending or processing ACME attempts can continue issuance.');
             }
 
-            $attempt->refresh();
-        }
+            $result = $this->finalization->finalize($attempt);
 
-        if ($attempt->status !== CertificateAcmeAttemptStatus::Processing) {
-            throw new RuntimeException('Only pending or processing ACME attempts can continue issuance.');
-        }
-
-        $result = $this->finalization->finalize($attempt);
-
-        return [
-            'status' => $result['status'] === 'issued' ? 'issued' : 'issuance_pending',
-            'certificate' => $result['certificate'],
-        ];
+            return [
+                'status' => $result['status'] === 'issued' ? 'issued' : 'issuance_pending',
+                'certificate' => $result['certificate'],
+            ];
         } catch (Throwable $exception) {
             $attempt->refresh();
 
