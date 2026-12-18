@@ -112,7 +112,7 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
 
         Notification::shouldReceive('send')
             ->twice()
-            ->andThrow(new \\RuntimeException('Queue is temporarily unavailable.'));
+            ->andThrow(new \RuntimeException('Queue is temporarily unavailable.'));
 
         $notifier = app(CertificateRenewalFailureNotifier::class);
 
