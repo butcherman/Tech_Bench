@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Notifications\Certificates\CertificateRenewalFailedNotification;
 use App\Services\Certificates\CertificateRenewalFailureNotifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -147,7 +148,8 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
             ->firstOrFail();
 
         $notification = new CertificateRenewalFailedNotification($request, $event, 4);
-        $notification->failed(new \RuntimeException('Mail transport permanently unavailable.'));
+        $job = new SendQueuedNotifications([], $notification, ['mail']);
+        $job->failed(new \RuntimeException('Mail transport permanently unavailable.'));
 
         $this->assertNotNull($event->fresh()->notification_failed_at);
         $this->assertSame(0, $notifier->dispatchPendingNotifications());
