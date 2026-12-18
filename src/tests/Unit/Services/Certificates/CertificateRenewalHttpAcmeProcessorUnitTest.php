@@ -206,6 +206,20 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             ->where('event_type', 'certificate.renewal_acme_issued')
             ->count());
         $this->assertSame(CertificateAcmeAttemptStatus::Issued, $attempt->fresh()->status);
+
+        // Reprocessing the recovered attempt is safe and must not duplicate
+        // the event or invoke ACME authorization/finalization again.
+        $replayedResults = (new CertificateRenewalHttpAcmeProcessor(
+            $verifier,
+            $authorizations,
+            $finalization,
+            $notifier,
+        ))->process();
+
+        $this->assertSame(['issued' => 1, 'waiting' => 0, 'failed' => 0], $replayedResults);
+        $this->assertSame(1, $request->events()
+            ->where('event_type', 'certificate.renewal_acme_issued')
+            ->count());
     }
 
     public function test_it_marks_expired_http_renewal_challenges_failed_without_contacting_acme(): void
