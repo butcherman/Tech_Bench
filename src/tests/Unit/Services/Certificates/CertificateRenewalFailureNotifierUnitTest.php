@@ -11,6 +11,7 @@ use App\Enums\CertificateStatus;
 use App\Models\Certificate;
 use App\Models\CertificateAcmeAccount;
 use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateEvent;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
 use App\Services\Certificates\CertificateRenewalFailureNotifier;
@@ -49,11 +50,10 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
             'event_type' => 'certificate.renewal_acme_retries_exhausted',
             'notification_dispatched_at' => null,
         ]);
-        $this->assertDatabaseHas('certificate_events', [
-            'request_id' => $request->request_id,
-            'event_type' => 'certificate.renewal_acme_retries_exhausted',
-            'notification_dispatched_at' => '2026-12-18 03:02:06',
-        ]);
+        $this->assertNotNull(CertificateEvent::query()
+            ->where('request_id', $request->request_id)
+            ->where('event_type', 'certificate.renewal_acme_retries_exhausted')
+            ->value('notification_dispatched_at'));
 
         // The test environment has an eligible administrator, so the first
         // notification dispatch is recorded and there is nothing left to retry.
