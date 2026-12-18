@@ -48,6 +48,15 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
             'request_id' => $request->request_id,
             'event_type' => 'certificate.renewal_acme_retries_exhausted',
             'status' => 'failed',
+            'notification_dispatched_at' => null,
+        ]);
+
+        // With no eligible administrators, the alert remains pending so a later
+        // scheduler run can retry after recipients are configured.
+        $this->assertSame(0, $notifier->dispatchPendingNotifications());
+        $this->assertDatabaseHas('certificate_events', [
+            'request_id' => $request->request_id,
+            'notification_dispatched_at' => null,
         ]);
     }
 

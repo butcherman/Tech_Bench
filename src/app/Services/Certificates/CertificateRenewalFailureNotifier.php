@@ -1,18 +1,18 @@
 <?php
 
-namespace App\Services\Certificates;
+namespace App\\Services\\Certificates;
 
-use App\Enums\CertificateAcmeAttemptStatus;
-use App\Enums\CertificateAcmeChallengeType;
-use App\Enums\CertificateRequestStatus;
-use App\Models\CertificateAcmeAttempt;
-use App\Models\CertificateEvent;
-use App\Models\CertificateRequest;
-use App\Models\User;
-use App\Notifications\Certificates\CertificateRenewalFailedNotification;
-use App\Traits\AllowTrait;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
+use App\\Enums\\CertificateAcmeAttemptStatus;
+use App\\Enums\\CertificateAcmeChallengeType;
+use App\\Enums\\CertificateRequestStatus;
+use App\\Models\\CertificateAcmeAttempt;
+use App\\Models\\CertificateEvent;
+use App\\Models\\CertificateRequest;
+use App\\Models\\User;
+use App\\Notifications\\Certificates\\CertificateRenewalFailedNotification;
+use App\\Traits\\AllowTrait;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Notification;
 
 class CertificateRenewalFailureNotifier
 {
@@ -23,13 +23,11 @@ class CertificateRenewalFailureNotifier
     ) {}
 
     /**
-     * Notify administrators once the bounded HTTP-01 retry sequence is exhausted.
+     * Record terminal exhaustion and attempt to dispatch its administrator notification.
      */
     public function notifyIfExhausted(CertificateRequest $request): bool
     {
         [$event, $attemptCount, $notificationRequest] = DB::transaction(function () use ($request): array {
-            // Lock the request row so concurrent scheduler runs cannot both
-            // record terminal exhaustion or dispatch duplicate notifications.
             $lockedRequest = CertificateRequest::query()
                 ->lockForUpdate()
                 ->find($request->request_id);
@@ -54,55 +52,105 @@ class CertificateRenewalFailureNotifier
                 return [null, 0, null];
             }
 
-            $alreadyNotified = CertificateEvent::query()
+            $event = CertificateEvent::query()
                 ->where('request_id', $lockedRequest->request_id)
                 ->where('event_type', 'certificate.renewal_acme_retries_exhausted')
-                ->exists();
+                ->first();
 
-            if ($alreadyNotified) {
-                return [null, 0, null];
+            if (! $event) {
+                $event = $lockedRequest->profile->events()->create([
+                    'certificate_id' => $lockedRequest->renewal_of_certificate_id,
+                    'request_id' => $lockedRequest->request_id,
+                    'event_type' => 'certificate.renewal_acme_retries_exhausted',
+                    'status' => 'failed',
+                    'message' => 'Automated HTTP-01 certificate renewal failed after all configured attempts.',
+                    'metadata' => [
+                        'attempt_count' => $attempts->count(),
+                        'last_attempt_id' => $latest->attempt_id,
+                        'failure_code' => $latest->failure_code,
+                    ],
+                ]);
             }
 
-            /** @var CertificateEvent $event */
-            $event = $lockedRequest->profile->events()->create([
-                'certificate_id' => $lockedRequest->renewal_of_certificate_id,
-                'request_id' => $lockedRequest->request_id,
-                'event_type' => 'certificate.renewal_acme_retries_exhausted',
-                'status' => 'failed',
-                'message' => 'Automated HTTP-01 certificate renewal failed after all configured attempts.',
-                'metadata' => [
-                    'attempt_count' => $attempts->count(),
-                    'last_attempt_id' => $latest->attempt_id,
-                    'failure_code' => $latest->failure_code,
-                ],
-            ]);
-
             // Close the request so the planner can create a fresh one.
-            $lockedRequest->forceFill([
-                'status' => CertificateRequestStatus::Failed,
-                'completed_at' => now(),
-            ])->save();
+            if ($lockedRequest->status !== CertificateRequestStatus::Failed) {
+                $lockedRequest->forceFill([
+                    'status' => CertificateRequestStatus::Failed,
+                    'completed_at' => now(),
+                ])->save();
+            }
 
-            return [$event, $attempts->count(), $lockedRequest];
+            return [$event, (int) ($event->metadata['attempt_count'] ?? $attempts->count()), $lockedRequest];
         });
 
         if (! $event || ! $notificationRequest) {
             return false;
         }
 
+        $this->dispatchNotification($event, $notificationRequest, $attemptCount);
+
+        return true;
+    }
+
+    /**
+     * Retry terminal-failure notifications that were not successfully queued.
+     *
+     * The timestamp is written only after Notification::send returns. A crash
+     * between queue dispatch and this update can cause a duplicate, but cannot
+     * permanently suppress an alert that was never queued.
+     */
+    public function dispatchPendingNotifications(): int
+    {
+        $dispatched = 0;
+
+        CertificateEvent::query()
+            ->where('event_type', 'certificate.renewal_acme_retries_exhausted')
+            ->whereNull('notification_dispatched_at')
+            ->with('request.renewalOf', 'request.profile')
+            ->orderBy('event_id')
+            ->chunkById(50, function ($events) use (&$dispatched): void {
+                foreach ($events as $event) {
+                    if (! $event->request) {
+                        continue;
+                    }
+
+                    $attemptCount = (int) ($event->metadata['attempt_count'] ?? 0);
+
+                    if ($this->dispatchNotification($event, $event->request, $attemptCount)) {
+                        $dispatched++;
+                    }
+                }
+            }, 'event_id');
+
+        return $dispatched;
+    }
+
+    private function dispatchNotification(
+        CertificateEvent $event,
+        CertificateRequest $request,
+        int $attemptCount,
+    ): bool {
+        if ($event->notification_dispatched_at !== null) {
+            return false;
+        }
+
         $recipients = $this->getUsersWithPermission('App Settings')
             ->filter(fn (User $user): bool => $user->checkUserSetting('Receive Email Notifications'));
 
-        if ($recipients->isNotEmpty()) {
-            Notification::send(
-                $recipients,
-                new CertificateRenewalFailedNotification(
-                    $notificationRequest->loadMissing('renewalOf', 'profile'),
-                    $event,
-                    $attemptCount,
-                ),
-            );
+        if ($recipients->isEmpty()) {
+            return false;
         }
+
+        Notification::send(
+            $recipients,
+            new CertificateRenewalFailedNotification(
+                $request->loadMissing('renewalOf', 'profile'),
+                $event,
+                $attemptCount,
+            ),
+        );
+
+        $event->forceFill(['notification_dispatched_at' => now()])->save();
 
         return true;
     }

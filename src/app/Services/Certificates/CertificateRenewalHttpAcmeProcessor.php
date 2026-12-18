@@ -30,6 +30,9 @@ class CertificateRenewalHttpAcmeProcessor
     {
         $results = ['issued' => 0, 'waiting' => 0, 'failed' => 0];
 
+        // Recover terminal-failure alerts even when there are no active ACME attempts.
+        $this->failureNotifier->dispatchPendingNotifications();
+
         if (! config('certificate-management.acme.enabled')) {
             return $results;
         }
