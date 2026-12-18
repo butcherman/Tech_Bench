@@ -46,6 +46,7 @@ class CertificateRenewalFailedNotification extends Notification implements Shoul
     {
         $this->event->forceFill([
             'notification_failed_at' => now(),
+            'notification_dispatching_at' => null,
         ])->save();
 
         Log::error('Certificate renewal failure notification exhausted its mail retries.', [

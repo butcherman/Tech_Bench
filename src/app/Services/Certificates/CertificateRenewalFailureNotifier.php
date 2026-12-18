@@ -112,6 +112,10 @@ class CertificateRenewalFailureNotifier
             ->where('event_type', 'certificate.renewal_acme_retries_exhausted')
             ->whereNull('notification_dispatched_at')
             ->whereNull('notification_failed_at')
+            ->where(function ($query): void {
+                $query->whereNull('notification_dispatching_at')
+                    ->orWhere('notification_dispatching_at', '<=', now()->subMinutes(10));
+            })
             ->with('request.renewalOf', 'request.profile')
             ->orderBy('event_id')
             ->chunkById(50, function ($events) use (&$dispatched): void {
@@ -147,6 +151,23 @@ class CertificateRenewalFailureNotifier
             return false;
         }
 
+        // Atomically claim the event so overlapping scheduler runs cannot
+        // queue the same alert. A stale claim is recoverable after ten minutes.
+        $claimedAt = now();
+        $claimed = DB::table('certificate_events')
+            ->where('event_id', $event->event_id)
+            ->whereNull('notification_dispatched_at')
+            ->whereNull('notification_failed_at')
+            ->where(function ($query): void {
+                $query->whereNull('notification_dispatching_at')
+                    ->orWhere('notification_dispatching_at', '<=', now()->subMinutes(10));
+            })
+            ->update(['notification_dispatching_at' => $claimedAt]);
+
+        if ($claimed !== 1) {
+            return false;
+        }
+
         try {
             Notification::send(
                 $recipients,
@@ -157,10 +178,21 @@ class CertificateRenewalFailureNotifier
                 ),
             );
 
-            $event->forceFill(['notification_dispatched_at' => now()])->save();
+            DB::table('certificate_events')
+                ->where('event_id', $event->event_id)
+                ->where('notification_dispatching_at', $claimedAt)
+                ->update([
+                    'notification_dispatched_at' => now(),
+                    'notification_dispatching_at' => null,
+                ]);
 
             return true;
         } catch (Throwable $exception) {
+            DB::table('certificate_events')
+                ->where('event_id', $event->event_id)
+                ->where('notification_dispatching_at', $claimedAt)
+                ->update(['notification_dispatching_at' => null]);
+
             Log::warning('Unable to dispatch certificate renewal failure notification; it will be retried.', [
                 'event_id' => $event->event_id,
                 'request_id' => $request->request_id,

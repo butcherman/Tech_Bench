@@ -19,6 +19,7 @@ use App\Notifications\Certificates\CertificateRenewalFailedNotification;
 use App\Services\Certificates\CertificateRenewalFailureNotifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -101,6 +102,47 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
 
         $this->assertSame(0, $notifier->dispatchPendingNotifications());
         $this->assertCount(1, Notification::sent($admin, CertificateRenewalFailedNotification::class));
+    }
+
+    public function test_it_prevents_duplicate_dispatch_while_another_worker_holds_a_live_claim(): void
+    {
+        Notification::fake();
+        $admin = User::findOrFail(1);
+        $admin->UserSettings()->where('setting_type_id', 1)->update(['value' => false]);
+        $admin->unsetRelation('UserSettings');
+
+        $request = $this->makeRenewalRequest();
+
+        foreach (range(1, 4) as $number) {
+            $this->makeAttempt($request, CertificateAcmeChallengeType::Http01);
+        }
+
+        $notifier = app(CertificateRenewalFailureNotifier::class);
+        $this->assertTrue($notifier->notifyIfExhausted($request));
+
+        $event = CertificateEvent::query()
+            ->where('request_id', $request->request_id)
+            ->where('event_type', 'certificate.renewal_acme_retries_exhausted')
+            ->firstOrFail();
+
+        $admin->UserSettings()->where('setting_type_id', 1)->update(['value' => true]);
+        $admin->unsetRelation('UserSettings');
+
+        DB::table('certificate_events')
+            ->where('event_id', $event->event_id)
+            ->update(['notification_dispatching_at' => now()]);
+
+        $this->assertSame(0, $notifier->dispatchPendingNotifications());
+        $this->assertCount(0, Notification::sent($admin, CertificateRenewalFailedNotification::class));
+
+        DB::table('certificate_events')
+            ->where('event_id', $event->event_id)
+            ->update(['notification_dispatching_at' => now()->subMinutes(11)]);
+
+        $this->assertSame(1, $notifier->dispatchPendingNotifications());
+        $this->assertCount(1, Notification::sent($admin, CertificateRenewalFailedNotification::class));
+        $this->assertNotNull($event->fresh()->notification_dispatched_at);
+        $this->assertNull($event->fresh()->notification_dispatching_at);
     }
 
     public function test_it_leaves_failure_notifications_pending_when_queue_dispatch_throws(): void
