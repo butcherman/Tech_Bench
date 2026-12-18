@@ -1,14 +1,15 @@
 <?php
 
-namespace App\Notifications\Certificates;
+namespace App\\Notifications\\Certificates;
 
-use App\Models\CertificateEvent;
-use App\Models\CertificateRequest;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Support\Facades\Log;
+use App\\Models\\CertificateEvent;
+use App\\Models\\CertificateRequest;
+use Illuminate\\Bus\\Queueable;
+use Illuminate\\Contracts\\Queue\\ShouldQueue;
+use Illuminate\\Notifications\\Messages\\MailMessage;
+use Illuminate\\Notifications\\Notification;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Log;
 use Throwable;
 
 class CertificateRenewalFailedNotification extends Notification implements ShouldQueue
@@ -44,10 +45,14 @@ class CertificateRenewalFailedNotification extends Notification implements Shoul
      */
     public function failed(Throwable $exception): void
     {
-        $this->event->forceFill([
-            'notification_failed_at' => now(),
-            'notification_dispatching_at' => null,
-        ])->save();
+        // Update the row directly: the notification's event model may be stale
+        // if another worker wrote the dispatch claim after it was serialized.
+        DB::table('certificate_events')
+            ->where('event_id', $this->event->event_id)
+            ->update([
+                'notification_failed_at' => now(),
+                'notification_dispatching_at' => null,
+            ]);
 
         Log::error('Certificate renewal failure notification exhausted its mail retries.', [
             'event_id' => $this->event->event_id,
