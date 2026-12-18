@@ -59,18 +59,41 @@ class AcmeFinalizationService
         }
 
         try {
+            $request = $attempt->certificateRequest;
+
+            if (! $request || ! in_array($request->status->value, ['pending', 'fulfilled'], true)) {
+                throw new RuntimeException('A pending or previously fulfilled certificate request is required to finalize this ACME order.');
+            }
+
+            // Import and fulfillment-event creation are atomic. Recover the
+            // exact prior result before expiry checks or network access so a
+            // crash after import cannot turn a successful issuance into failure.
+            if ($request->status->value === 'fulfilled') {
+                $certificate = $this->importer->findCompletedAcmeFulfillment(
+                    $request,
+                    $attempt->attempt_id
+                );
+
+                if ($certificate === null) {
+                    throw new RuntimeException('The certificate request was fulfilled by a different ACME attempt or has no matching completion event.');
+                }
+
+                $attempt->forceFill([
+                    'status' => CertificateAcmeAttemptStatus::Issued,
+                    'failure_code' => null,
+                    'failure_message' => null,
+                    'completed_at' => now(),
+                ])->save();
+
+                return ['status' => 'issued', 'certificate' => $certificate];
+            }
+
             if ($attempt->expires_at && $attempt->expires_at->isPast()) {
                 throw new RuntimeException('The ACME order has expired. Start a new certificate request.');
             }
 
             if (! $this->isHttpsUrl($attempt->order_url) || ! $this->isHttpsUrl($attempt->finalize_url)) {
                 throw new RuntimeException('The ACME attempt does not contain valid order and finalize URLs.');
-            }
-
-            $request = $attempt->certificateRequest;
-
-            if (! $request || ! in_array($request->status->value, ['pending', 'fulfilled'], true)) {
-                throw new RuntimeException('A pending or previously fulfilled certificate request is required to finalize this ACME order.');
             }
 
             $account = $attempt->account;

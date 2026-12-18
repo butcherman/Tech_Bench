@@ -103,52 +103,38 @@ class AcmeFinalizationServiceUnitTest extends TestCase
     }
 
 
-    public function test_it_recovers_a_fulfilled_request_for_the_same_acme_attempt(): void
+    public function test_it_recovers_a_fulfilled_request_for_the_same_acme_attempt_before_order_expiry_or_network_access(): void
     {
         [$attempt, $request] = $this->createProcessingAttempt();
         $request->update([
             'status' => 'fulfilled',
             'completed_at' => now(),
         ]);
+        $attempt->forceFill(['expires_at' => now()->subMinute()])->save();
 
         $certificate = new Certificate;
 
-        $this->mock(CertificateImportService::class, function ($mock) use ($certificate, $attempt, $request): void {
-            $mock->shouldReceive('fulfillRequest')
+        $this->mock(CertificateImportService::class, function ($mock) use ($certificate, $request, $attempt): void {
+            $mock->shouldReceive('findCompletedAcmeFulfillment')
                 ->once()
-                ->withArgs(function (
-                    CertificateRequest $receivedRequest,
-                    string $pem,
-                    ?string $intermediatePem = null,
-                    ?string $trustedCaBundle = null,
-                    ?int $acmeAttemptId = null,
-                ) use ($request, $attempt): bool {
-                    return $receivedRequest->request_id === $request->request_id
-                        && str_contains($pem, '-----BEGIN CERTIFICATE-----')
-                        && $acmeAttemptId === $attempt->attempt_id;
-                })
+                ->withArgs(fn (CertificateRequest $receivedRequest, int $acmeAttemptId): bool =>
+                    $receivedRequest->request_id === $request->request_id
+                    && $acmeAttemptId === $attempt->attempt_id
+                )
                 ->andReturn($certificate);
+
+            $mock->shouldNotReceive('fulfillRequest');
         });
 
-        Http::fakeSequence()
-            ->push([
-                'newNonce' => 'https://acme.example/new-nonce',
-                'newAccount' => 'https://acme.example/new-account',
-                'newOrder' => 'https://acme.example/new-order',
-            ])
-            ->push('', 200, ['Replay-Nonce' => 'nonce-1'])
-            ->push(['status' => 'processing'], 200, ['Replay-Nonce' => 'nonce-2'])
-            ->push([
-                'status' => 'valid',
-                'certificate' => 'https://acme.example/cert/123',
-            ], 200, ['Replay-Nonce' => 'nonce-3'])
-            ->push("-----BEGIN CERTIFICATE-----\\nY2VydA==\\n-----END CERTIFICATE-----", 200, ['Replay-Nonce' => 'nonce-4']);
+        Http::fake();
 
         $result = app(AcmeFinalizationService::class)->finalize($attempt);
 
         $this->assertSame('issued', $result['status']);
         $this->assertSame($certificate, $result['certificate']);
         $this->assertSame(CertificateAcmeAttemptStatus::Issued, $attempt->fresh()->status);
+        $this->assertNotNull($attempt->fresh()->completed_at);
+        Http::assertNothingSent();
     }
 
     public function test_it_does_not_finalize_an_attempt_while_another_process_holds_its_lock(): void

@@ -67,26 +67,13 @@ class CertificateImportService
         ?string $trustedCaBundle = null,
         ?int $acmeAttemptId = null
     ): Certificate {
-        // The event and certificate are committed in the same transaction. If
-        // the process died after import but before the ACME attempt was marked
-        // issued, this lets that exact attempt safely resume without creating
-        // a second certificate.
+        // A replay is safe only for the exact ACME attempt that committed
+        // the fulfillment event and certificate in the same transaction.
         if ($acmeAttemptId !== null) {
-            $completedEvent = CertificateEvent::query()
-                ->where('request_id', $request->request_id)
-                ->where('event_type', 'certificate_request.fulfilled')
-                ->where('status', 'success')
-                ->where('metadata->acme_attempt_id', $acmeAttemptId)
-                ->first();
+            $completedCertificate = $this->findCompletedAcmeFulfillment($request, $acmeAttemptId);
 
-            if ($completedEvent !== null) {
-                $certificate = $completedEvent->certificate;
-
-                if (! $certificate || $certificate->profile_id !== $request->profile_id) {
-                    throw new RuntimeException('The completed ACME fulfillment event is missing its certificate.');
-                }
-
-                return $certificate;
+            if ($completedCertificate !== null) {
+                return $completedCertificate;
             }
         }
 
@@ -115,8 +102,43 @@ class CertificateImportService
             $intermediatePem,
             $trustedCaBundle,
             CertificateSource::Csr,
-            $request
+            $request,
+            $acmeAttemptId
         );
+    }
+
+    /**
+     * Find a certificate already imported by this exact ACME attempt.
+     *
+     * This is intentionally separate from fulfillRequest so finalization can
+     * recover before checking order expiry or making another ACME request.
+     */
+    public function findCompletedAcmeFulfillment(
+        CertificateRequest $request,
+        int $acmeAttemptId
+    ): ?Certificate {
+        $completedEvent = CertificateEvent::query()
+            ->where('request_id', $request->request_id)
+            ->where('event_type', 'certificate_request.fulfilled')
+            ->where('status', 'success')
+            ->where('metadata->acme_attempt_id', $acmeAttemptId)
+            ->first();
+
+        if ($completedEvent === null) {
+            return null;
+        }
+
+        $certificate = $completedEvent->certificate;
+
+        if (
+            ! $certificate
+            || $certificate->profile_id !== $request->profile_id
+            || $completedEvent->profile_id !== $request->profile_id
+        ) {
+            throw new RuntimeException('The completed ACME fulfillment event is missing its certificate.');
+        }
+
+        return $certificate;
     }
 
     protected function storeValidatedCertificate(
@@ -127,7 +149,8 @@ class CertificateImportService
         ?string $intermediatePem,
         ?string $trustedCaBundle,
         CertificateSource $source,
-        ?CertificateRequest $request = null
+        ?CertificateRequest $request = null,
+        ?int $acmeAttemptId = null
     ): Certificate {
         $bundlePem = $certificatePem."\n".($intermediatePem ?? '');
         $bundle = $this->parser->parse($bundlePem);
