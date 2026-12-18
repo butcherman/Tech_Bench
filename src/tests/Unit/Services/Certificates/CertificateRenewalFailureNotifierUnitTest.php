@@ -129,6 +129,31 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
         $this->assertSame(CertificateRequestStatus::Failed, $request->fresh()->status);
     }
 
+    public function test_it_records_a_terminal_mail_failure_and_does_not_requeue_it_forever(): void
+    {
+        Notification::fake();
+        $request = $this->makeRenewalRequest();
+
+        foreach (range(1, 4) as $number) {
+            $this->makeAttempt($request, CertificateAcmeChallengeType::Http01);
+        }
+
+        $notifier = app(CertificateRenewalFailureNotifier::class);
+        $this->assertTrue($notifier->notifyIfExhausted($request));
+
+        $event = CertificateEvent::query()
+            ->where('request_id', $request->request_id)
+            ->where('event_type', 'certificate.renewal_acme_retries_exhausted')
+            ->firstOrFail();
+
+        $notification = new CertificateRenewalFailedNotification($request, $event, 4);
+        $notification->failed(new RuntimeException('Mail transport permanently unavailable.'));
+
+        $this->assertNotNull($event->fresh()->notification_failed_at);
+        $this->assertSame(0, $notifier->dispatchPendingNotifications());
+        $this->assertNotNull($event->fresh()->notification_dispatched_at);
+    }
+
     public function test_it_does_not_record_terminal_failure_before_the_retry_limit(): void
     {
         $request = $this->makeRenewalRequest();

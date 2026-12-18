@@ -8,6 +8,8 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class CertificateRenewalFailedNotification extends Notification implements ShouldQueue
 {
@@ -32,6 +34,25 @@ class CertificateRenewalFailedNotification extends Notification implements Shoul
         public int $attemptCount,
     ) {
         $this->afterCommit();
+    }
+
+    /**
+     * Record a terminal mail-delivery failure after the queue exhausts retries.
+     *
+     * The event remains visible for administrator investigation but is not
+     * automatically re-queued forever by the renewal scheduler.
+     */
+    public function failed(Throwable $exception): void
+    {
+        $this->event->forceFill([
+            'notification_failed_at' => now(),
+        ])->save();
+
+        Log::error('Certificate renewal failure notification exhausted its mail retries.', [
+            'event_id' => $this->event->event_id,
+            'request_id' => $this->request->request_id,
+            'exception' => $exception,
+        ]);
     }
 
     public function via(object $notifiable): array

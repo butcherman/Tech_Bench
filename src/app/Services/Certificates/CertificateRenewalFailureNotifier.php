@@ -111,6 +111,7 @@ class CertificateRenewalFailureNotifier
         CertificateEvent::query()
             ->where('event_type', 'certificate.renewal_acme_retries_exhausted')
             ->whereNull('notification_dispatched_at')
+            ->whereNull('notification_failed_at')
             ->with('request.renewalOf', 'request.profile')
             ->orderBy('event_id')
             ->chunkById(50, function ($events) use (&$dispatched): void {
