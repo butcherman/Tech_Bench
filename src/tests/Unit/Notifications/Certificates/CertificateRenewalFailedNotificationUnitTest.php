@@ -7,7 +7,11 @@ use App\Models\CertificateEvent;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
 use App\Notifications\Certificates\CertificateRenewalFailedNotification;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class CertificateRenewalFailedNotificationUnitTest extends TestCase
@@ -23,6 +27,30 @@ class CertificateRenewalFailedNotificationUnitTest extends TestCase
 
         $this->assertSame(5, $notification->tries);
         $this->assertSame([60, 300, 900, 1800], $notification->backoff);
+    }
+
+    public function test_it_passes_the_retry_policy_to_the_queued_notification_job(): void
+    {
+        Queue::fake();
+
+        $notifiable = new class
+        {
+            use Notifiable;
+        };
+
+        Notification::send(
+            $notifiable,
+            new CertificateRenewalFailedNotification(
+                new CertificateRequest(['common_name' => 'portal.example.test']),
+                new CertificateEvent(['event_type' => 'certificate.renewal_acme_retries_exhausted']),
+                4,
+            ),
+        );
+
+        Queue::assertPushed(SendQueuedNotifications::class, function (SendQueuedNotifications $job): bool {
+            return $job->tries === 5
+                && $job->backoff() === [60, 300, 900, 1800];
+        });
     }
 
     public function test_it_includes_renewal_failure_details_without_claiming_the_active_certificate_was_replaced(): void
