@@ -47,6 +47,7 @@ class CertificateRenewalHttpAcmeProcessor
             ->whereIn('status', [
                 CertificateAcmeAttemptStatus::PendingChallenge,
                 CertificateAcmeAttemptStatus::Processing,
+                CertificateAcmeAttemptStatus::Issued,
             ])
             ->whereHas('certificateRequest', fn ($query) => $query->whereNotNull('renewal_of_certificate_id'))
             ->with('certificateRequest')
@@ -54,6 +55,41 @@ class CertificateRenewalHttpAcmeProcessor
             ->chunkById(50, function ($attempts) use (&$results): void {
                 foreach ($attempts as $attempt) {
                     try {
+                        // Finalization commits the attempt as Issued before this
+                        // worker records the renewal event. Recover that narrow
+                        // crash window from the importer's atomic fulfillment event.
+                        if ($attempt->status === CertificateAcmeAttemptStatus::Issued) {
+                            $fulfillment = CertificateEvent::query()
+                                ->where('request_id', $attempt->request_id)
+                                ->where('event_type', 'certificate_request.fulfilled')
+                                ->where('status', 'success')
+                                ->where('metadata->acme_attempt_id', $attempt->attempt_id)
+                                ->first();
+
+                            $issuedCertificate = $fulfillment?->certificate;
+
+                            if (
+                                ! $issuedCertificate
+                                || $issuedCertificate->profile_id !== $attempt->profile_id
+                                || $fulfillment->profile_id !== $attempt->profile_id
+                            ) {
+                                Log::warning('Issued HTTP-01 renewal attempt has no matching certificate fulfillment event.', [
+                                    'attempt_id' => $attempt->attempt_id,
+                                    'request_id' => $attempt->request_id,
+                                ]);
+                                $results['waiting']++;
+
+                                continue;
+                            }
+
+                            $this->recordEvent($attempt, 'certificate.renewal_acme_issued', 'issued', [
+                                'issued_certificate_id' => $issuedCertificate->certificate_id,
+                            ]);
+                            $results['issued']++;
+
+                            continue;
+                        }
+
                         if ($attempt->status === CertificateAcmeAttemptStatus::PendingChallenge) {
                             if ($attempt->expires_at && $attempt->expires_at->isPast()) {
                                 $attempt->forceFill([
