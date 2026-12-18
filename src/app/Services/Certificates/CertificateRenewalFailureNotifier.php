@@ -27,13 +27,13 @@ class CertificateRenewalFailureNotifier
      */
     public function notifyIfExhausted(CertificateRequest $request): bool
     {
-        [$event, $attemptCount, $notificationRequest] = DB::transaction(function () use ($request): array {
+        [$event, $attemptCount, $notificationRequest, $created] = DB::transaction(function () use ($request): array {
             $lockedRequest = CertificateRequest::query()
                 ->lockForUpdate()
                 ->find($request->request_id);
 
             if (! $lockedRequest) {
-                return [null, 0, null];
+                return [null, 0, null, false];
             }
 
             $attempts = CertificateAcmeAttempt::query()
@@ -49,8 +49,10 @@ class CertificateRenewalFailureNotifier
                 $latest->challenge_type !== CertificateAcmeChallengeType::Http01 ||
                 $this->retryPolicy->nextRetryAt($attempts) !== null
             ) {
-                return [null, 0, null];
+                return [null, 0, null, false];
             }
+
+            $created = false;
 
             $event = CertificateEvent::query()
                 ->where('request_id', $lockedRequest->request_id)
@@ -58,6 +60,7 @@ class CertificateRenewalFailureNotifier
                 ->first();
 
             if (! $event) {
+                $created = true;
                 $event = $lockedRequest->profile->events()->create([
                     'certificate_id' => $lockedRequest->renewal_of_certificate_id,
                     'request_id' => $lockedRequest->request_id,
@@ -80,7 +83,7 @@ class CertificateRenewalFailureNotifier
                 ])->save();
             }
 
-            return [$event, (int) ($event->metadata['attempt_count'] ?? $attempts->count()), $lockedRequest];
+            return [$event, (int) ($event->metadata['attempt_count'] ?? $attempts->count()), $lockedRequest, $created];
         });
 
         if (! $event || ! $notificationRequest) {
@@ -89,7 +92,7 @@ class CertificateRenewalFailureNotifier
 
         $this->dispatchNotification($event, $notificationRequest, $attemptCount);
 
-        return true;
+        return $created;
     }
 
     /**
