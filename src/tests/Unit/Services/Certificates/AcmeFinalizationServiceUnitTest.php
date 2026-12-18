@@ -113,7 +113,7 @@ class AcmeFinalizationServiceUnitTest extends TestCase
 
         $certificate = new Certificate;
 
-        $this->mock(CertificateImportService::class, function ($mock) use ($certificate, $attempt): void {
+        $this->mock(CertificateImportService::class, function ($mock) use ($certificate, $attempt, $request): void {
             $mock->shouldReceive('fulfillRequest')
                 ->once()
                 ->withArgs(function (
