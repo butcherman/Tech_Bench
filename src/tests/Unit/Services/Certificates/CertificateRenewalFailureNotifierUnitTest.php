@@ -147,7 +147,7 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
             ->firstOrFail();
 
         $notification = new CertificateRenewalFailedNotification($request, $event, 4);
-        $notification->failed(new RuntimeException('Mail transport permanently unavailable.'));
+        $notification->failed(new \RuntimeException('Mail transport permanently unavailable.'));
 
         $this->assertNotNull($event->fresh()->notification_failed_at);
         $this->assertSame(0, $notifier->dispatchPendingNotifications());
