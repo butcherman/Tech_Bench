@@ -26,6 +26,39 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_it_retries_pending_failure_notifications_when_acme_is_disabled_or_profile_is_missing(): void
+    {
+        $verifier = Mockery::mock(AcmeHttpChallengeVerifier::class);
+        $verifier->shouldNotReceive('verify');
+
+        $authorizations = Mockery::mock(AcmeAuthorizationService::class);
+        $authorizations->shouldNotReceive('acknowledgeAndCheck');
+
+        $finalization = Mockery::mock(AcmeFinalizationService::class);
+        $finalization->shouldNotReceive('finalize');
+
+        $notifier = Mockery::mock(CertificateRenewalFailureNotifier::class);
+        $notifier->shouldReceive('dispatchPendingNotifications')->twice()->andReturn(0);
+        $notifier->shouldNotReceive('notifyIfExhausted');
+
+        $processor = new CertificateRenewalHttpAcmeProcessor(
+            $verifier,
+            $authorizations,
+            $finalization,
+            $notifier,
+        );
+
+        config(['certificate-management.acme.enabled' => false]);
+
+        $this->assertSame(['issued' => 0, 'waiting' => 0, 'failed' => 0], $processor->process());
+
+        // No profile is created in this test. Pending alerts must still be
+        // retried before the processor exits for the missing profile.
+        config(['certificate-management.acme.enabled' => true]);
+
+        $this->assertSame(['issued' => 0, 'waiting' => 0, 'failed' => 0], $processor->process());
+    }
+
     public function test_it_processes_only_http01_renewal_attempts_and_records_issuance_without_deploying(): void
     {
         config(['certificate-management.acme.enabled' => true]);
