@@ -14,8 +14,11 @@ use App\Models\CertificateAcmeAttempt;
 use App\Models\CertificateEvent;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
+use App\Models\User;
+use App\Notifications\Certificates\CertificateRenewalFailedNotification;
 use App\Services\Certificates\CertificateRenewalFailureNotifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class CertificateRenewalFailureNotifierUnitTest extends TestCase
@@ -31,6 +34,8 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
 
     public function test_it_records_one_terminal_event_after_all_http01_retries_are_exhausted(): void
     {
+        Notification::fake();
+        $admin = User::findOrFail(1);
         $request = $this->makeRenewalRequest();
 
         foreach (range(1, 4) as $number) {
@@ -41,6 +46,7 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
 
         $this->assertTrue($notifier->notifyIfExhausted($request));
         $this->assertFalse($notifier->notifyIfExhausted($request));
+        $this->assertCount(1, Notification::sent($admin, CertificateRenewalFailedNotification::class));
 
         $this->assertDatabaseCount('certificate_events', 1);
         $this->assertSame(CertificateRequestStatus::Failed, $request->fresh()->status);
@@ -58,6 +64,42 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
         // The test environment has an eligible administrator, so the first
         // notification dispatch is recorded and there is nothing left to retry.
         $this->assertSame(0, $notifier->dispatchPendingNotifications());
+        $this->assertCount(1, Notification::sent($admin, CertificateRenewalFailedNotification::class));
+    }
+
+    public function test_it_retries_a_pending_failure_notification_after_email_notifications_are_enabled(): void
+    {
+        Notification::fake();
+        $admin = User::findOrFail(1);
+        $admin->UserSettings()->where('setting_type_id', 1)->update(['value' => false]);
+        $admin->unsetRelation('UserSettings');
+
+        $request = $this->makeRenewalRequest();
+
+        foreach (range(1, 4) as $number) {
+            $this->makeAttempt($request, CertificateAcmeChallengeType::Http01);
+        }
+
+        $notifier = app(CertificateRenewalFailureNotifier::class);
+
+        $this->assertTrue($notifier->notifyIfExhausted($request));
+        $event = CertificateEvent::query()
+            ->where('request_id', $request->request_id)
+            ->where('event_type', 'certificate.renewal_acme_retries_exhausted')
+            ->firstOrFail();
+
+        $this->assertNull($event->notification_dispatched_at);
+        $this->assertCount(0, Notification::sent($admin, CertificateRenewalFailedNotification::class));
+
+        $admin->UserSettings()->where('setting_type_id', 1)->update(['value' => true]);
+        $admin->unsetRelation('UserSettings');
+
+        $this->assertSame(1, $notifier->dispatchPendingNotifications());
+        $this->assertNotNull($event->fresh()->notification_dispatched_at);
+        $this->assertCount(1, Notification::sent($admin, CertificateRenewalFailedNotification::class));
+
+        $this->assertSame(0, $notifier->dispatchPendingNotifications());
+        $this->assertCount(1, Notification::sent($admin, CertificateRenewalFailedNotification::class));
     }
 
     public function test_it_does_not_record_terminal_failure_before_the_retry_limit(): void
