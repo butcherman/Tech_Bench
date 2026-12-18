@@ -12,7 +12,9 @@ use App\Models\User;
 use App\Notifications\Certificates\CertificateRenewalFailedNotification;
 use App\Traits\AllowTrait;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 class CertificateRenewalFailureNotifier
 {
@@ -144,17 +146,27 @@ class CertificateRenewalFailureNotifier
             return false;
         }
 
-        Notification::send(
-            $recipients,
-            new CertificateRenewalFailedNotification(
-                $request->loadMissing('renewalOf', 'profile'),
-                $event,
-                $attemptCount,
-            ),
-        );
+        try {
+            Notification::send(
+                $recipients,
+                new CertificateRenewalFailedNotification(
+                    $request->loadMissing('renewalOf', 'profile'),
+                    $event,
+                    $attemptCount,
+                ),
+            );
 
-        $event->forceFill(['notification_dispatched_at' => now()])->save();
+            $event->forceFill(['notification_dispatched_at' => now()])->save();
 
-        return true;
+            return true;
+        } catch (Throwable $exception) {
+            Log::warning('Unable to dispatch certificate renewal failure notification; it will be retried.', [
+                'event_id' => $event->event_id,
+                'request_id' => $request->request_id,
+                'exception' => $exception,
+            ]);
+
+            return false;
+        }
     }
 }

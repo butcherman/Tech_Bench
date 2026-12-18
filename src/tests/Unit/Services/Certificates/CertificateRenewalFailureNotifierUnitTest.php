@@ -102,6 +102,33 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
         $this->assertCount(1, Notification::sent($admin, CertificateRenewalFailedNotification::class));
     }
 
+    public function test_it_leaves_failure_notifications_pending_when_queue_dispatch_throws(): void
+    {
+        $request = $this->makeRenewalRequest();
+
+        foreach (range(1, 4) as $number) {
+            $this->makeAttempt($request, CertificateAcmeChallengeType::Http01);
+        }
+
+        Notification::shouldReceive('send')
+            ->twice()
+            ->andThrow(new \\RuntimeException('Queue is temporarily unavailable.'));
+
+        $notifier = app(CertificateRenewalFailureNotifier::class);
+
+        $this->assertTrue($notifier->notifyIfExhausted($request));
+
+        $event = CertificateEvent::query()
+            ->where('request_id', $request->request_id)
+            ->where('event_type', 'certificate.renewal_acme_retries_exhausted')
+            ->firstOrFail();
+
+        $this->assertNull($event->notification_dispatched_at);
+        $this->assertSame(0, $notifier->dispatchPendingNotifications());
+        $this->assertNull($event->fresh()->notification_dispatched_at);
+        $this->assertSame(CertificateRequestStatus::Failed, $request->fresh()->status);
+    }
+
     public function test_it_does_not_record_terminal_failure_before_the_retry_limit(): void
     {
         $request = $this->makeRenewalRequest();
