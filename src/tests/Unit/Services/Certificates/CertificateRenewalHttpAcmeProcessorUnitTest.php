@@ -106,6 +106,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             });
 
         $notifier = Mockery::mock(CertificateRenewalFailureNotifier::class);
+        $notifier->shouldReceive('dispatchPendingNotifications')->andReturn(0);
         $notifier->shouldNotReceive('notifyIfExhausted');
 
         $results = (new CertificateRenewalHttpAcmeProcessor(
@@ -186,6 +187,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         $finalization->shouldNotReceive('finalize');
 
         $notifier = Mockery::mock(CertificateRenewalFailureNotifier::class);
+        $notifier->shouldReceive('dispatchPendingNotifications')->andReturn(0);
         $notifier->shouldNotReceive('notifyIfExhausted');
 
         $results = (new CertificateRenewalHttpAcmeProcessor(
@@ -247,6 +249,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         $finalization->shouldNotReceive('finalize');
 
         $notifier = Mockery::mock(CertificateRenewalFailureNotifier::class);
+        $notifier->shouldReceive('dispatchPendingNotifications')->andReturn(0);
         $notifier->shouldReceive('notifyIfExhausted')->once()->with(Mockery::on(
             fn (CertificateRequest $candidate): bool => $candidate->is($request),
         ));

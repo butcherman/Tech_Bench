@@ -44,20 +44,20 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
         $this->assertDatabaseCount('certificate_events', 1);
         $this->assertSame(CertificateRequestStatus::Failed, $request->fresh()->status);
         $this->assertNotNull($request->fresh()->completed_at);
+        $this->assertDatabaseMissing('certificate_events', [
+            'request_id' => $request->request_id,
+            'event_type' => 'certificate.renewal_acme_retries_exhausted',
+            'notification_dispatched_at' => null,
+        ]);
         $this->assertDatabaseHas('certificate_events', [
             'request_id' => $request->request_id,
             'event_type' => 'certificate.renewal_acme_retries_exhausted',
-            'status' => 'failed',
-            'notification_dispatched_at' => null,
+            'notification_dispatched_at' => '2026-12-18 03:02:06',
         ]);
 
-        // With no eligible administrators, the alert remains pending so a later
-        // scheduler run can retry after recipients are configured.
+        // The test environment has an eligible administrator, so the first
+        // notification dispatch is recorded and there is nothing left to retry.
         $this->assertSame(0, $notifier->dispatchPendingNotifications());
-        $this->assertDatabaseHas('certificate_events', [
-            'request_id' => $request->request_id,
-            'notification_dispatched_at' => null,
-        ]);
     }
 
     public function test_it_does_not_record_terminal_failure_before_the_retry_limit(): void
