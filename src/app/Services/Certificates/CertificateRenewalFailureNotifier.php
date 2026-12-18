@@ -1,18 +1,18 @@
 <?php
 
-namespace App\\Services\\Certificates;
+namespace App\Services\Certificates;
 
-use App\\Enums\\CertificateAcmeAttemptStatus;
-use App\\Enums\\CertificateAcmeChallengeType;
-use App\\Enums\\CertificateRequestStatus;
-use App\\Models\\CertificateAcmeAttempt;
-use App\\Models\\CertificateEvent;
-use App\\Models\\CertificateRequest;
-use App\\Models\\User;
-use App\\Notifications\\Certificates\\CertificateRenewalFailedNotification;
-use App\\Traits\\AllowTrait;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Notification;
+use App\Enums\CertificateAcmeAttemptStatus;
+use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateRequestStatus;
+use App\Models\CertificateAcmeAttempt;
+use App\Models\CertificateEvent;
+use App\Models\CertificateRequest;
+use App\Models\User;
+use App\Notifications\Certificates\CertificateRenewalFailedNotification;
+use App\Traits\AllowTrait;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 class CertificateRenewalFailureNotifier
 {
