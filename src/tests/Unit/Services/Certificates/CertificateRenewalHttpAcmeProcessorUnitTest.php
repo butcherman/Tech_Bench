@@ -73,11 +73,37 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
 
         $finalization = Mockery::mock(AcmeFinalizationService::class);
         $finalization->shouldReceive('finalize')
-            ->twice()
+            ->once()
             ->with(Mockery::on(fn (CertificateAcmeAttempt $attempt): bool =>
                 $attempt->is($renewalAttempt)
             ))
-            ->andReturn(['status' => 'issued', 'certificate' => null]);
+            ->andReturnUsing(function (CertificateAcmeAttempt $attempt) use ($profile, $renewalRequest): array {
+                $certificate = Certificate::create([
+                    'profile_id' => $profile->profile_id,
+                    'source' => CertificateSource::Csr,
+                    'status' => CertificateStatus::Valid,
+                    'common_name' => 'portal.example.test',
+                    'certificate_path' => 'certificates/issued/certificate.crt',
+                    'private_key_path' => 'certificates/issued/private.key.enc',
+                ]);
+
+                $attempt->forceFill(['status' => CertificateAcmeAttemptStatus::Issued])->save();
+                $renewalRequest->forceFill([
+                    'status' => CertificateRequestStatus::Fulfilled,
+                    'completed_at' => now(),
+                ])->save();
+
+                $profile->events()->create([
+                    'certificate_id' => $certificate->certificate_id,
+                    'request_id' => $renewalRequest->request_id,
+                    'event_type' => 'certificate_request.fulfilled',
+                    'status' => 'success',
+                    'message' => 'The ACME certificate was imported.',
+                    'metadata' => ['acme_attempt_id' => $attempt->attempt_id],
+                ]);
+
+                return ['status' => 'issued', 'certificate' => $certificate];
+            });
 
         $notifier = Mockery::mock(CertificateRenewalFailureNotifier::class);
         $notifier->shouldNotReceive('notifyIfExhausted');
@@ -96,11 +122,11 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             'event_type' => 'certificate.renewal_acme_issued',
             'status' => 'issued',
         ]);
-        $this->assertSame(CertificateAcmeAttemptStatus::Processing, $renewalAttempt->fresh()->status);
+        $this->assertSame(CertificateAcmeAttemptStatus::Issued, $renewalAttempt->fresh()->status);
         $this->assertSame(CertificateStatus::Active, $sourceCertificate->fresh()->status);
 
-        // Replaying an issued result for the same attempt must not duplicate
-        // the renewal event if a processor run is repeated.
+        // A subsequent scheduler run must recover the already-issued attempt
+        // without calling finalization again or duplicating the renewal event.
         $replayedResults = (new CertificateRenewalHttpAcmeProcessor(
             $verifier,
             $authorizations,
