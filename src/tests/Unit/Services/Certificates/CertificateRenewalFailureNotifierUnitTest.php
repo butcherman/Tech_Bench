@@ -167,8 +167,10 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
             ->firstOrFail();
 
         $this->assertNull($event->notification_dispatched_at);
+        $this->assertNull($event->notification_dispatching_at);
         $this->assertSame(0, $notifier->dispatchPendingNotifications());
         $this->assertNull($event->fresh()->notification_dispatched_at);
+        $this->assertNull($event->fresh()->notification_dispatching_at);
         $this->assertSame(CertificateRequestStatus::Failed, $request->fresh()->status);
     }
 
@@ -189,11 +191,16 @@ class CertificateRenewalFailureNotifierUnitTest extends TestCase
             ->where('event_type', 'certificate.renewal_acme_retries_exhausted')
             ->firstOrFail();
 
+        DB::table('certificate_events')
+            ->where('event_id', $event->event_id)
+            ->update(['notification_dispatching_at' => now()]);
+
         $notification = new CertificateRenewalFailedNotification($request, $event, 4);
         $job = new SendQueuedNotifications([], $notification, ['mail']);
         $job->failed(new \RuntimeException('Mail transport permanently unavailable.'));
 
         $this->assertNotNull($event->fresh()->notification_failed_at);
+        $this->assertNull($event->fresh()->notification_dispatching_at);
         $this->assertSame(0, $notifier->dispatchPendingNotifications());
         $this->assertNotNull($event->fresh()->notification_dispatched_at);
     }
