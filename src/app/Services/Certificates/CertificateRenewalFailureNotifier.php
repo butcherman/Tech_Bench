@@ -188,8 +188,6 @@ class CertificateRenewalFailureNotifier
 
             return true;
         } catch (Throwable $exception) {
-            // Release only this dispatcher's claim; another worker may have
-            // recovered an expired claim while this worker was still running.
             DB::table('certificate_events')
                 ->where('event_id', $event->event_id)
                 ->where('notification_dispatching_at', $claimedAt)
