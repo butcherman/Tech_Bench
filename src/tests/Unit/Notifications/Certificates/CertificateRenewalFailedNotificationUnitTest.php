@@ -12,6 +12,19 @@ use Tests\TestCase;
 
 class CertificateRenewalFailedNotificationUnitTest extends TestCase
 {
+    public function test_it_uses_a_bounded_retry_policy_for_transient_mail_failures(): void
+    {
+        $request = new CertificateRequest(['common_name' => 'portal.example.test']);
+        $event = new CertificateEvent([
+            'event_type' => 'certificate.renewal_acme_retries_exhausted',
+        ]);
+
+        $notification = new CertificateRenewalFailedNotification($request, $event, 4);
+
+        $this->assertSame(5, $notification->tries);
+        $this->assertSame([60, 300, 900, 1800], $notification->backoff);
+    }
+
     public function test_it_includes_renewal_failure_details_without_claiming_the_active_certificate_was_replaced(): void
     {
         $certificate = new Certificate([

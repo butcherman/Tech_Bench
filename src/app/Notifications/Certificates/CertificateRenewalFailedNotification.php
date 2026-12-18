@@ -13,6 +13,19 @@ class CertificateRenewalFailedNotification extends Notification implements Shoul
 {
     use Queueable;
 
+    /**
+     * Retry transient mail transport failures instead of inheriting Horizon's
+     * application-wide single-attempt default.
+     */
+    public int $tries = 5;
+
+    /**
+     * Retry after one minute, five minutes, fifteen minutes, and thirty minutes.
+     *
+     * @var array<int, int>
+     */
+    public array $backoff = [60, 300, 900, 1800];
+
     public function __construct(
         public CertificateRequest $request,
         public CertificateEvent $event,
