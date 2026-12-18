@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Notifications\\Certificates;
+namespace App\Notifications\Certificates;
 
-use App\\Models\\CertificateEvent;
-use App\\Models\\CertificateRequest;
-use Illuminate\\Bus\\Queueable;
-use Illuminate\\Contracts\\Queue\\ShouldQueue;
-use Illuminate\\Notifications\\Messages\\MailMessage;
-use Illuminate\\Notifications\\Notification;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Log;
+use App\Models\CertificateEvent;
+use App\Models\CertificateRequest;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class CertificateRenewalFailedNotification extends Notification implements ShouldQueue
