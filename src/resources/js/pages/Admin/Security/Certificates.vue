@@ -221,10 +221,13 @@ function deploy(certificate: Certificate) {
     <div class="flex flex-col gap-4">
         <div class="border-b border-slate-300 pb-3">
             <h1>SSL Certificates</h1>
-            <p>Manage the certificate used by the Tech Bench web interface.</p>
+            <p>Keep the Tech Bench web interface secure. Upload a certificate, create a signing request, or configure Let’s Encrypt.</p>
         </div>
 
-        <Card title="Managed certificate">
+        <details class="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <summary class="cursor-pointer text-sm font-semibold text-slate-700">Certificate service details</summary>
+            <div class="mt-3">
+                <Card title="Managed certificate">
             <template v-if="profile">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -243,6 +246,9 @@ function deploy(certificate: Certificate) {
                 Run the application database seeders before managing certificates.
             </p>
         </Card>
+
+            </div>
+        </details>
 
         <Card title="Currently installed certificate">
             <template v-if="activeCertificate">
@@ -282,6 +288,9 @@ function deploy(certificate: Certificate) {
             </p>
         </Card>
 
+        <details class="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <summary class="cursor-pointer text-sm font-semibold text-slate-700">View recent installation activity</summary>
+            <div class="mt-3">
         <Card title="Recent deployment activity" sub-title="Installation and recovery events for the Tech Bench web certificate.">
             <div v-if="deploymentEvents.length" class="flex flex-col divide-y divide-slate-100">
                 <div v-for="event in deploymentEvents" :key="event.id" class="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
@@ -301,7 +310,10 @@ function deploy(certificate: Certificate) {
             <p v-else class="text-sm text-slate-600">No deployment activity has been recorded.</p>
         </Card>
 
-        <Card title="Import a certificate" sub-title="Import and validate a certificate for the configured Tech Bench hostname.">
+            </div>
+        </details>
+
+        <Card title="Import an existing certificate" sub-title="Import and validate a certificate for the configured Tech Bench hostname.">
             <form class="flex flex-col gap-4" @submit.prevent="importCertificate">
                 <div class="rounded-md border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
                     Importing a certificate does not install it or change the certificate currently in use.
@@ -395,7 +407,7 @@ function deploy(certificate: Certificate) {
             </form>
         </Card>
 
-<Card title="Generate a certificate signing request" sub-title="Create a private key and CSR to submit to your internal or public certificate authority.">
+<Card title="Generate a CSR" sub-title="Create a certificate signing request for a public or private certificate authority.">
             <form class="flex flex-col gap-4" @submit.prevent="createCsr">
                 <div class="rounded-md border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
                     Tech Bench generates and securely retains the private key. Only the CSR is downloadable.
@@ -537,7 +549,7 @@ function deploy(certificate: Certificate) {
             </form>
         </Card>
 
-        <Card title="Let's Encrypt" sub-title="Obtain publicly trusted certificates using HTTP-01 or manual DNS-01 validation.">
+        <Card title="Let's Encrypt" sub-title="Request a publicly trusted certificate using domain validation.">
             <div v-if="!acmeEnabled" class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 ACME issuance is disabled. Enable it with ACME_ENABLED=true in the application environment before registering an account.
             </div>
@@ -671,6 +683,9 @@ function deploy(certificate: Certificate) {
             </template>
         </Card>
 
+        <details class="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <summary class="cursor-pointer text-sm font-semibold text-slate-700">View other validated certificates</summary>
+            <div class="mt-3">
         <Card title="Available certificates" sub-title="Validated certificates can be installed on the Tech Bench web server.">
             <div v-if="certificates.length" class="overflow-x-auto">
                 <table class="w-full min-w-[760px] text-left text-sm">
@@ -713,5 +728,7 @@ function deploy(certificate: Certificate) {
             </div>
             <p v-else class="text-sm text-slate-600">No certificates have been imported or issued yet.</p>
         </Card>
+            </div>
+        </details>
     </div>
 </template>
