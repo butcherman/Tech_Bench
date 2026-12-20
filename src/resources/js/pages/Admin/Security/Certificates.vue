@@ -77,7 +77,7 @@ const csrForm = useForm({
     key_size: "2048",
 });
 
-const acmeAccountForm = useForm({ contact_email: "" });
+const acmeAccountForm = useForm({ contact_email: props.acmeAccount?.contactEmail ?? "" });\nconst letsEncryptForm = useForm({ contact_email: props.acmeAccount?.contactEmail ?? "" });\n\nfunction requestLetsEncrypt() {\n    letsEncryptForm.post("/administration/certificates/acme/request", {\n        errorBag: "acme_setup_error",\n        preserveScroll: true,\n        onSuccess: () => letsEncryptForm.reset("contact_email"),\n    });\n}
 const renewalUpdating = ref(false);
 
 function updateRenewal(enabled: boolean) {
@@ -259,6 +259,28 @@ function deploy(certificate: Certificate) {
             </div>
         </details>
 
+        <Card title="Let's Encrypt" sub-title="Request a trusted certificate for the Tech Bench hostname. Tech Bench handles the CSR, private key, ACME account, and domain validation.">
+            <div v-if="!acmeEnabled" class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                Let's Encrypt issuance is currently disabled by the application administrator.
+            </div>
+            <form v-else class="flex flex-col gap-3" @submit.prevent="requestLetsEncrypt">
+                <p class="text-sm text-slate-600">
+                    This will request a certificate for <strong>{{ defaultHostname }}</strong>.
+                    The hostname must resolve publicly to this server, and inbound TCP port 80 must reach Tech Bench.
+                </p>
+                <div class="flex flex-col gap-1 sm:max-w-md">
+                    <label for="lets-encrypt-email" class="text-sm font-medium text-slate-700">Certificate notification email</label>
+                    <input id="lets-encrypt-email" v-model="letsEncryptForm.contact_email" type="email" required maxlength="254" class="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                    <p v-if="letsEncryptForm.errors.contact_email || letsEncryptForm.errors.setup" class="text-xs text-red-600">{{ letsEncryptForm.errors.contact_email || letsEncryptForm.errors.setup }}</p>
+                </div>
+                <div class="flex justify-end border-t border-slate-100 pt-3">
+                    <button type="submit" :disabled="letsEncryptForm.processing" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+                        {{ letsEncryptForm.processing ? "Starting request…" : "Request Let's Encrypt Certificate" }}
+                    </button>
+                </div>
+            </form>
+        </Card>
+
         <Card title="Currently installed certificate">
             <template v-if="activeCertificate">
                 <div class="flex flex-col gap-3">
@@ -429,7 +451,7 @@ function deploy(certificate: Certificate) {
             </form>
         </Card>
 
-<Card title="Generate a CSR" sub-title="Create a certificate signing request for a public or private certificate authority.">
+<details class="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">\n            <summary class="cursor-pointer text-sm font-semibold text-slate-700">Advanced certificate options (manual CSR, private CA, and wildcard certificates)</summary>\n            <div class="mt-3 flex flex-col gap-4">\n<Card title="Generate a CSR" sub-title="Create a certificate signing request for a public or private certificate authority.">
             <form class="flex flex-col gap-4" @submit.prevent="createCsr">
                 <div class="rounded-md border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
                     Tech Bench generates and securely retains the private key. Only the CSR is downloadable.
