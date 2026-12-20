@@ -19,7 +19,10 @@ use App\Services\Certificates\AcmeHttpChallengeVerifier;
 use App\Services\Certificates\CertificateDeploymentService;
 use App\Services\Certificates\CertificateRenewalFailureNotifier;
 use App\Services\Certificates\CertificateRenewalHttpAcmeProcessor;
+use App\Services\Certificates\SidecarCertificateClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
 
@@ -116,12 +119,19 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
                 $attempt->is($renewalAttempt)
             ))
             ->andReturnUsing(function (CertificateAcmeAttempt $attempt) use ($profile, $renewalRequest): array {
+                Storage::disk('security')->put('certificates/issued/certificate.crt', 'renewed-certificate');
+                Storage::disk('security')->put('certificates/issued/private.key.enc', Crypt::encryptString('renewed-private-key'));
+                Storage::disk('security')->put('certificates/issued/intermediate.crt', 'renewed-chain');
+
                 $certificate = Certificate::create([
                     'profile_id' => $profile->profile_id,
-                    'source' => CertificateSource::Csr,
+                    'source' => CertificateSource::LetsEncrypt,
                     'status' => CertificateStatus::Valid,
                     'common_name' => 'portal.example.test',
+                    'not_before' => now()->subMinute(),
+                    'expires_at' => now()->addDays(90),
                     'certificate_path' => 'certificates/issued/certificate.crt',
+                    'chain_path' => 'certificates/issued/intermediate.crt',
                     'private_key_path' => 'certificates/issued/private.key.enc',
                 ]);
 
@@ -147,15 +157,13 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         $notifier->shouldReceive('dispatchPendingNotifications')->andReturn(0);
         $notifier->shouldNotReceive('notifyIfExhausted');
 
-        $deployment = Mockery::mock(CertificateDeploymentService::class);
-        $deployment->shouldReceive('deploy')->once()->andReturnUsing(
-            function (Certificate $certificate) use ($sourceCertificate): Certificate {
-                $sourceCertificate->update(['status' => CertificateStatus::Superseded]);
-                $certificate->update(['status' => CertificateStatus::Active]);
-
-                return $certificate->fresh();
-            },
-        );
+        Storage::fake('security');
+        $sidecar = Mockery::mock(SidecarCertificateClient::class);
+        $sidecar->shouldReceive('install')
+            ->once()
+            ->with('renewed-certificate', 'renewed-private-key', 'renewed-chain')
+            ->andReturn(['target' => 'tech-bench-web', 'status' => 'installed']);
+        $deployment = new CertificateDeploymentService($sidecar);
 
         $results = (new CertificateRenewalHttpAcmeProcessor(
             $verifier,
@@ -173,7 +181,23 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             'status' => 'issued',
         ]);
         $this->assertSame(CertificateAcmeAttemptStatus::Issued, $renewalAttempt->fresh()->status);
+        $this->assertSame(CertificateStatus::Active, Certificate::query()
+            ->where('profile_id', $profile->profile_id)
+            ->where('source', CertificateSource::LetsEncrypt->value)
+            ->firstOrFail()->status);
         $this->assertSame(CertificateStatus::Superseded, $sourceCertificate->fresh()->status);
+        $this->assertDatabaseHas('certificate_events', [
+            'profile_id' => $profile->profile_id,
+            'event_type' => 'certificate.deployed',
+            'status' => 'success',
+        ]);
+        $this->assertDatabaseHas('certificate_events', [
+            'profile_id' => $profile->profile_id,
+            'request_id' => $renewalRequest->request_id,
+            'event_type' => 'certificate.renewal_acme_issued',
+            'status' => 'issued',
+            'metadata->deployed' => true,
+        ]);
 
         // A subsequent scheduler run must recover the already-issued attempt
         // without calling finalization again or duplicating the renewal event.
