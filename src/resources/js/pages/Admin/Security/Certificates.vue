@@ -77,7 +77,16 @@ const csrForm = useForm({
     key_size: "2048",
 });
 
-const acmeAccountForm = useForm({ contact_email: props.acmeAccount?.contactEmail ?? "" });\nconst letsEncryptForm = useForm({ contact_email: props.acmeAccount?.contactEmail ?? "" });\n\nfunction requestLetsEncrypt() {\n    letsEncryptForm.post("/administration/certificates/acme/request", {\n        errorBag: "acme_setup_error",\n        preserveScroll: true,\n        onSuccess: () => letsEncryptForm.reset("contact_email"),\n    });\n}
+const acmeAccountForm = useForm({ contact_email: props.acmeAccount?.contactEmail ?? "" });
+const letsEncryptForm = useForm({ contact_email: props.acmeAccount?.contactEmail ?? "" });
+
+function requestLetsEncrypt() {
+    letsEncryptForm.post("/administration/certificates/acme/request", {
+        errorBag: "acme_setup_error",
+        preserveScroll: true,
+        onSuccess: () => letsEncryptForm.reset("contact_email"),
+    });
+}
 const renewalUpdating = ref(false);
 
 function updateRenewal(enabled: boolean) {
