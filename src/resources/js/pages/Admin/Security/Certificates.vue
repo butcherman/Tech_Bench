@@ -19,7 +19,7 @@ type Certificate = {
 };
 
 const props = defineProps<{
-    profile: { name: string; identifier: string; consumer: string } | null;
+    profile: { name: string; identifier: string; consumer: string; renewalEnabled: boolean; canEnableRenewal: boolean } | null;
     activeCertificate: Certificate | null;
     deploymentEvents: {
         id: number;
@@ -78,6 +78,15 @@ const csrForm = useForm({
 });
 
 const acmeAccountForm = useForm({ contact_email: "" });
+const renewalUpdating = ref(false);
+
+function updateRenewal(enabled: boolean) {
+    renewalUpdating.value = true;
+    router.post("/administration/certificates/renewal", { enabled }, {
+        preserveScroll: true,
+        onFinish: () => { renewalUpdating.value = false; },
+    });
+}
 const acmeOrderForm = useForm({ challenge_type: "dns-01" });
 const acmeActionForm = useForm({});
 
@@ -315,6 +324,19 @@ function deploy(certificate: Certificate) {
 
         <Card title="Import an existing certificate" sub-title="Import and validate a certificate for the configured Tech Bench hostname.">
             <form class="flex flex-col gap-4" @submit.prevent="importCertificate">
+                <div v-if="profile?.canEnableRenewal" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 p-3">
+                    <div>
+                        <p class="font-semibold text-slate-800">Automatic renewal</p>
+                        <p class="text-sm text-slate-600">Renew active Let’s Encrypt certificates before they expire. Wildcard certificates still require you to update DNS TXT records when prompted.</p>
+                    </div>
+                    <button type="button" :disabled="renewalUpdating" class="rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-60" :class="profile?.renewalEnabled ? 'border border-slate-300 text-slate-700' : 'bg-blue-600 text-white'" @click="updateRenewal(!profile?.renewalEnabled)">
+                        {{ renewalUpdating ? 'Saving…' : profile?.renewalEnabled ? 'Disable renewal' : 'Enable renewal' }}
+                    </button>
+                </div>
+                <div v-else class="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+                    Automatic renewal becomes available after a Let’s Encrypt certificate has been issued and installed.
+                </div>
+
                 <div class="rounded-md border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
                     Importing a certificate does not install it or change the certificate currently in use.
                     After validation, the certificate will appear below and can be installed separately.

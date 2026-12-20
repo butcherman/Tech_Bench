@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\CertificateSource;
 use App\Enums\CertificateStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AppSettings;
@@ -10,7 +11,9 @@ use App\Models\CertificateAcmeAccount;
 use App\Models\CertificateAcmeAttempt;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -72,6 +75,11 @@ class CertificateManagementController extends Controller
                 'name' => $profile->name,
                 'identifier' => $profile->identifier,
                 'consumer' => $profile->consumer,
+                'renewalEnabled' => (bool) $profile->renewal_enabled,
+                'canEnableRenewal' => $certificates->contains(fn (Certificate $certificate) =>
+                    $certificate->source === CertificateSource::LetsEncrypt
+                    && $certificate->status === CertificateStatus::Active
+                ),
             ] : null,
             'activeCertificate' => $active ? $this->certificateData($active) : null,
             'deploymentEvents' => $deploymentEvents,
@@ -127,6 +135,32 @@ class CertificateManagementController extends Controller
                 )->values()
                 : collect(),
         ]);
+    }
+
+    public function updateRenewal(Request $request): RedirectResponse
+    {
+        $this->authorize('update', AppSettings::class);
+
+        $data = $request->validate(['enabled' => ['required', 'boolean']]);
+        $profile = CertificateProfile::query()
+            ->where('identifier', 'tech-bench-web')
+            ->firstOrFail();
+
+        if ($data['enabled'] && ! $profile->certificates()
+            ->where('source', CertificateSource::LetsEncrypt)
+            ->where('status', CertificateStatus::Active)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'renewal' => "Automatic renewal requires an active Let's Encrypt certificate.",
+            ]);
+        }
+
+        $profile->forceFill(['renewal_enabled' => (bool) $data['enabled']])->save();
+
+        return redirect()->route('admin.certificates.index')->with(
+            'success',
+            $data['enabled'] ? "Automatic renewal is enabled for active Let's Encrypt certificates." : 'Automatic renewal is disabled.'
+        );
     }
 
     private function certificateData(Certificate $certificate): array
