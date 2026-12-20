@@ -14,52 +14,76 @@ Route::get('/.well-known/acme-challenge/{token}', AcmeHttpChallengeController::c
     ->where('token', '[A-Za-z0-9_-]+')
     ->name('acme.http-challenge');
 
-Route::middleware('auth.secure')->prefix('administration')->name('admin.')->group(function () {
-    Route::get('certificates', CertificateManagementController::class)
-        ->name('certificates.index');
+Route::middleware('auth.secure')
+    ->prefix('maintenance/certificates')
+    ->name('admin.certificates.')
+    ->group(function () {
+        Route::get('/', CertificateManagementController::class)
+            ->name('index')
+            ->breadcrumb('Certificates', 'maint.index');
 
-    Route::post('certificates/renewal', [CertificateManagementController::class, 'updateRenewal'])
-        ->name('certificates.renewal');
+        Route::post('renewal', [
+            CertificateManagementController::class,
+            'updateRenewal',
+        ])->name('renewal');
 
-    Route::post('certificates/acme/request', [AcmeCertificateController::class, 'requestLetsEncrypt'])
-        ->name('certificates.acme.request');
+        Route::post('acme/request', [
+            AcmeCertificateController::class,
+            'requestLetsEncrypt',
+        ])->name('acme.request');
 
-    Route::post('certificates/acme/account', [AcmeCertificateController::class, 'registerAccount'])
-        ->name('certificates.acme.account');
+        Route::post('acme/account', [
+            AcmeCertificateController::class,
+            'registerAccount',
+        ])->name('acme.account');
 
-    Route::post('certificates/requests/{certificateRequest}/acme', [AcmeCertificateController::class, 'createOrder'])
-        ->whereNumber('certificateRequest')
-        ->name('certificates.requests.acme');
+        Route::post('acme/attempts/{attempt}/process-and-issue', [
+            AcmeCertificateController::class,
+            'processAndIssue',
+        ])->whereNumber('attempt')
+            ->name('acme.process-and-issue');
 
-    Route::post('certificates/acme/attempts/{attempt}/process-and-issue', [AcmeCertificateController::class, 'processAndIssue'])
-        ->whereNumber('attempt')
-        ->name('certificates.acme.process-and-issue');
+        Route::post('acme/attempts/{attempt}/verify-dns', [
+            AcmeCertificateController::class,
+            'verifyDns',
+        ])->whereNumber('attempt')
+            ->name('acme.verify-dns');
 
-    Route::post('certificates/acme/attempts/{attempt}/verify-dns', [AcmeCertificateController::class, 'verifyDns'])
-        ->whereNumber('attempt')
-        ->name('certificates.acme.verify-dns');
+        Route::post('acme/attempts/{attempt}/acknowledge', [
+            AcmeCertificateController::class,
+            'acknowledge',
+        ])->whereNumber('attempt')
+            ->name('acme.acknowledge');
 
-    Route::post('certificates/acme/attempts/{attempt}/acknowledge', [AcmeCertificateController::class, 'acknowledge'])
-        ->whereNumber('attempt')
-        ->name('certificates.acme.acknowledge');
+        Route::post('acme/attempts/{attempt}/finalize', [
+            AcmeCertificateController::class,
+            'finalize',
+        ])->whereNumber('attempt')
+            ->name('acme.finalize');
 
-    Route::post('certificates/acme/attempts/{attempt}/finalize', [AcmeCertificateController::class, 'finalize'])
-        ->whereNumber('attempt')
-        ->name('certificates.acme.finalize');
+        Route::post('{certificate}/deploy', DeployCertificateController::class)
+            ->name('deploy');
 
-    Route::post('certificates/{certificate}/deploy', DeployCertificateController::class)
-        ->name('certificates.deploy');
+        Route::post('import', ImportCertificateController::class)
+            ->name('import');
 
-    Route::post('certificates/import', ImportCertificateController::class)
-        ->name('certificates.import');
+        Route::post('requests/{certificateRequest}/acme', [
+            AcmeCertificateController::class,
+            'createOrder',
+        ])->whereNumber('certificateRequest')
+            ->name('requests.acme');
 
-    Route::post('certificates/requests', CreateCertificateRequestController::class)
-        ->name('certificates.requests.store');
+        Route::post('requests', CreateCertificateRequestController::class)
+            ->name('requests.store');
 
-    Route::get('certificates/requests/{certificateRequest}/download', DownloadCertificateRequestController::class)
-        ->name('certificates.requests.download');
+        Route::get(
+            'requests/{certificateRequest}/download',
+            DownloadCertificateRequestController::class
+        )->name('requests.download');
 
-    Route::post('certificates/requests/{certificateRequest}/fulfill', FulfillCertificateRequestController::class)
-        ->whereNumber('certificateRequest')
-        ->name('certificates.requests.fulfill');
-});
+        Route::post(
+            'requests/{certificateRequest}/fulfill',
+            FulfillCertificateRequestController::class
+        )->whereNumber('certificateRequest')
+            ->name('requests.fulfill');
+    });
