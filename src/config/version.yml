@@ -8,6 +8,7 @@ current:
   prerelease: dev
   buildmetadata: null
   commit: 9af
+  commit: 9af
   timestamp:
     year: 2026
     month: 12

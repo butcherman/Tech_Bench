@@ -26,6 +26,12 @@ Route::middleware('auth.secure')->prefix('administration')->name('admin.')->grou
     Route::get('certificates', CertificateManagementController::class)
         ->name('certificates.index');
 
+    Route::post('certificates/renewal', [CertificateManagementController::class, 'updateRenewal'])
+        ->name('certificates.renewal');
+
+    Route::post('certificates/acme/request', [AcmeCertificateController::class, 'requestLetsEncrypt'])
+        ->name('certificates.acme.request');
+
     Route::post('certificates/acme/account', [AcmeCertificateController::class, 'registerAccount'])
         ->name('certificates.acme.account');
 

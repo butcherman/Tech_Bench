@@ -15,6 +15,7 @@ use App\Services\Certificates\AcmeChallengeService;
 use App\Services\Certificates\AcmeDnsChallengeVerifier;
 use App\Services\Certificates\AcmeFinalizationService;
 use App\Services\Certificates\AcmeDnsIssuanceWorkflow;
+use App\Services\Certificates\CertificateCsrService;
 use App\Services\Certificates\AcmeOrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,52 @@ use Throwable;
 
 class AcmeCertificateController extends Controller
 {
+    public function requestLetsEncrypt(
+        Request $request,
+        AcmeAccountService $accounts,
+        CertificateCsrService $csrs,
+        AcmeOrderService $orders,
+        AcmeChallengeService $challenges,
+    ): RedirectResponse {
+        $this->authorize('update', AppSettings::class);
+
+        $data = $request->validate([
+            'contact_email' => ['required', 'email', 'max:254'],
+        ]);
+
+        $profile = $this->profile();
+        $hostname = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+        if (! is_string($hostname) || $hostname === '') {
+            throw ValidationException::withMessages([
+                'setup' => 'The Tech Bench application URL does not contain a valid public hostname.',
+            ])->errorBag('acme_setup_error');
+        }
+
+        try {
+            $accounts->register($data['contact_email']);
+
+            $certificateRequest = $csrs->create($profile, [
+                'common_name' => $hostname,
+                'sans' => [$hostname],
+                'subject' => [],
+                'key_algorithm' => 'rsa',
+                'key_size' => 2048,
+            ]);
+
+            $attempt = $orders->create($certificateRequest, CertificateAcmeChallengeType::Http01);
+            $challenges->prepare($attempt);
+        } catch (InvalidArgumentException|RuntimeException $exception) {
+            throw ValidationException::withMessages([
+                'setup' => $exception->getMessage(),
+            ])->errorBag('acme_setup_error');
+        }
+
+        return $this->redirectSuccess(
+            'The certificate request has started. Tech Bench will serve the HTTP validation response automatically. Ensure public inbound TCP port 80 reaches this server.',
+        );
+    }
+
     public function registerAccount(Request $request, AcmeAccountService $service): RedirectResponse
     {
         $this->authorize('update', AppSettings::class);

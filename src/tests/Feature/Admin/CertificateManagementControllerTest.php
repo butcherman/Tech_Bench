@@ -37,6 +37,27 @@ class CertificateManagementControllerTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_automatic_renewal_can_only_be_enabled_with_an_active_lets_encrypt_certificate(): void
+    {
+        $user = User::factory()->createQuietly(['role_id' => 1]);
+        $profile = $this->makeProfile();
+        $certificate = $this->makeCertificate($profile, ['status' => CertificateStatus::Active]);
+
+        $this->actingAs($user)
+            ->post(route('admin.certificates.renewal'), ['enabled' => true])
+            ->assertSessionHasErrors('renewal');
+        $this->assertFalse((bool) $profile->fresh()->renewal_enabled);
+
+        $certificate->update(['source' => CertificateSource::LetsEncrypt]);
+        $this->post(route('admin.certificates.renewal'), ['enabled' => true])
+            ->assertRedirect(route('admin.certificates.index'));
+        $this->assertTrue((bool) $profile->fresh()->renewal_enabled);
+
+        $this->post(route('admin.certificates.renewal'), ['enabled' => false])
+            ->assertRedirect(route('admin.certificates.index'));
+        $this->assertFalse((bool) $profile->fresh()->renewal_enabled);
+    }
+
     public function test_index_returns_empty_certificate_list_when_profile_has_no_certificates(): void
     {
         $user = User::factory()->createQuietly(['role_id' => 1]);
