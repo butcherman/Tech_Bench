@@ -4,6 +4,7 @@ namespace App\Services\Certificates;
 
 use App\Enums\CertificateKeyAlgorithm;
 use App\Enums\CertificateRequestStatus;
+use App\Enums\CertificateSource;
 use App\Enums\CertificateStatus;
 use App\Models\Certificate;
 use App\Models\CertificateProfile;
@@ -34,7 +35,8 @@ class CertificateRenewalPlanner
         CertificateProfile::query()
             ->where('renewal_enabled', true)
             ->with(['certificates' => function ($query) use ($now, $renewalCutoff): void {
-                $query->where('status', CertificateStatus::Active)
+                $query->where('source', CertificateSource::LetsEncrypt)
+                    ->where('status', CertificateStatus::Active)
                     ->whereNotNull('expires_at')
                     ->where('expires_at', '>', $now)
                     ->where('expires_at', '<=', $renewalCutoff)
@@ -68,6 +70,7 @@ class CertificateRenewalPlanner
 
             if (
                 ! $lockedCertificate ||
+                $lockedCertificate->source !== CertificateSource::LetsEncrypt ||
                 $lockedCertificate->status !== CertificateStatus::Active ||
                 ! $lockedCertificate->expires_at ||
                 $lockedCertificate->expires_at->lte($now) ||

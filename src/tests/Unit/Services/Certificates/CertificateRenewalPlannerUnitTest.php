@@ -69,6 +69,22 @@ class CertificateRenewalPlannerUnitTest extends TestCase
         $this->assertSame(CertificateStatus::Active, $certificate->fresh()->status);
     }
 
+    public function test_it_does_not_renew_certificates_from_other_sources(): void
+    {
+        $now = Carbon::parse('2026-12-14 09:00:00');
+        Carbon::setTestNow($now);
+        $certificate = $this->makeCertificate(
+            $now->copy()->addDays(10),
+            source: CertificateSource::Manual,
+        );
+
+        $result = app(CertificateRenewalPlanner::class)->plan();
+
+        $this->assertSame(['created' => 0, 'skipped' => 0], $result);
+        $this->assertDatabaseCount('certificate_requests', 0);
+        $this->assertSame(CertificateStatus::Active, $certificate->fresh()->status);
+    }
+
     public function test_it_ignores_certificates_outside_the_renewal_window(): void
     {
         $now = Carbon::parse('2026-12-14 09:00:00');
@@ -114,6 +130,7 @@ class CertificateRenewalPlannerUnitTest extends TestCase
         Carbon $expiresAt,
         bool $renewalEnabled = true,
         array $sans = ['portal.example.test'],
+        CertificateSource $source = CertificateSource::LetsEncrypt,
     ): Certificate {
         $profile = CertificateProfile::firstOrCreate(
             ['identifier' => 'tech-bench-web'],
@@ -134,7 +151,7 @@ class CertificateRenewalPlannerUnitTest extends TestCase
 
         return Certificate::create([
             'profile_id' => $profile->profile_id,
-            'source' => CertificateSource::Manual,
+            'source' => $source,
             'status' => CertificateStatus::Active,
             'common_name' => 'portal.example.test',
             'subject' => ['CN' => 'portal.example.test', 'O' => 'Example Company'],
