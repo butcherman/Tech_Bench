@@ -16,6 +16,7 @@ use App\Models\CertificateRequest;
 use App\Services\Certificates\AcmeAuthorizationService;
 use App\Services\Certificates\AcmeFinalizationService;
 use App\Services\Certificates\AcmeHttpChallengeVerifier;
+use App\Services\Certificates\CertificateDeploymentService;
 use App\Services\Certificates\CertificateRenewalFailureNotifier;
 use App\Services\Certificates\CertificateRenewalHttpAcmeProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,11 +42,15 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         $notifier->shouldReceive('dispatchPendingNotifications')->twice()->andReturn(0);
         $notifier->shouldNotReceive('notifyIfExhausted');
 
+        $deployment = Mockery::mock(CertificateDeploymentService::class);
+        $deployment->shouldNotReceive('deploy');
+
         $processor = new CertificateRenewalHttpAcmeProcessor(
             $verifier,
             $authorizations,
             $finalization,
             $notifier,
+            $deployment,
         );
 
         config(['certificate-management.acme.enabled' => false]);
@@ -59,7 +64,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         $this->assertSame(['issued' => 0, 'waiting' => 0, 'failed' => 0], $processor->process());
     }
 
-    public function test_it_processes_only_http01_renewal_attempts_and_records_issuance_without_deploying(): void
+    public function test_it_processes_http01_renewals_and_deploys_the_issued_certificate(): void
     {
         config(['certificate-management.acme.enabled' => true]);
 
@@ -142,11 +147,22 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         $notifier->shouldReceive('dispatchPendingNotifications')->andReturn(0);
         $notifier->shouldNotReceive('notifyIfExhausted');
 
+        $deployment = Mockery::mock(CertificateDeploymentService::class);
+        $deployment->shouldReceive('deploy')->once()->andReturnUsing(
+            function (Certificate $certificate) use ($sourceCertificate): Certificate {
+                $sourceCertificate->update(['status' => CertificateStatus::Superseded]);
+                $certificate->update(['status' => CertificateStatus::Active]);
+
+                return $certificate->fresh();
+            },
+        );
+
         $results = (new CertificateRenewalHttpAcmeProcessor(
             $verifier,
             $authorizations,
             $finalization,
             $notifier,
+            $deployment,
         ))->process();
 
         $this->assertSame(['issued' => 1, 'waiting' => 0, 'failed' => 0], $results);
@@ -157,7 +173,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             'status' => 'issued',
         ]);
         $this->assertSame(CertificateAcmeAttemptStatus::Issued, $renewalAttempt->fresh()->status);
-        $this->assertSame(CertificateStatus::Active, $sourceCertificate->fresh()->status);
+        $this->assertSame(CertificateStatus::Superseded, $sourceCertificate->fresh()->status);
 
         // A subsequent scheduler run must recover the already-issued attempt
         // without calling finalization again or duplicating the renewal event.
@@ -166,6 +182,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             $authorizations,
             $finalization,
             $notifier,
+            $deployment,
         ))->process();
 
         $this->assertSame(['issued' => 1, 'waiting' => 0, 'failed' => 0], $replayedResults);
@@ -223,11 +240,22 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
         $notifier->shouldReceive('dispatchPendingNotifications')->andReturn(0);
         $notifier->shouldNotReceive('notifyIfExhausted');
 
+        $deployment = Mockery::mock(CertificateDeploymentService::class);
+        $deployment->shouldReceive('deploy')->once()->andReturnUsing(
+            function (Certificate $certificate) use ($sourceCertificate): Certificate {
+                $sourceCertificate->update(['status' => CertificateStatus::Superseded]);
+                $certificate->update(['status' => CertificateStatus::Active]);
+
+                return $certificate->fresh();
+            },
+        );
+
         $results = (new CertificateRenewalHttpAcmeProcessor(
             $verifier,
             $authorizations,
             $finalization,
             $notifier,
+            $deployment,
         ))->process();
 
         $this->assertSame(['issued' => 1, 'waiting' => 0, 'failed' => 0], $results);
@@ -249,6 +277,7 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             $authorizations,
             $finalization,
             $notifier,
+            $deployment,
         ))->process();
 
         $this->assertSame(['issued' => 1, 'waiting' => 0, 'failed' => 0], $replayedResults);
@@ -287,11 +316,15 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             fn (CertificateRequest $candidate): bool => $candidate->is($request),
         ));
 
+        $deployment = Mockery::mock(CertificateDeploymentService::class);
+        $deployment->shouldNotReceive('deploy');
+
         $results = (new CertificateRenewalHttpAcmeProcessor(
             $verifier,
             $authorizations,
             $finalization,
             $notifier,
+            $deployment,
         ))->process();
 
         $this->assertSame(['issued' => 0, 'waiting' => 0, 'failed' => 1], $results);
