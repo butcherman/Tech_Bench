@@ -215,6 +215,80 @@ class CertificateRenewalHttpAcmeProcessorUnitTest extends TestCase
             ->count());
     }
 
+    public function test_it_does_not_automatically_deploy_wildcard_renewals(): void
+    {
+        config(['certificate-management.acme.enabled' => true]);
+
+        $profile = $this->makeProfile();
+        $sourceCertificate = $this->makeSourceCertificate($profile);
+        $request = $this->makeRequest($profile, $sourceCertificate);
+        $request->update([
+            'common_name' => '*.example.test',
+            'sans' => ['*.example.test'],
+            'status' => CertificateRequestStatus::Fulfilled,
+            'completed_at' => now(),
+        ]);
+
+        $attempt = $this->makeAttempt(
+            $profile,
+            $request,
+            CertificateAcmeChallengeType::Http01,
+            CertificateAcmeAttemptStatus::Issued,
+        );
+
+        $issuedCertificate = Certificate::create([
+            'profile_id' => $profile->profile_id,
+            'source' => CertificateSource::LetsEncrypt,
+            'status' => CertificateStatus::Valid,
+            'common_name' => '*.example.test',
+            'certificate_path' => 'certificates/issued/wildcard.crt',
+            'private_key_path' => 'certificates/issued/wildcard.key.enc',
+        ]);
+
+        $profile->events()->create([
+            'certificate_id' => $issuedCertificate->certificate_id,
+            'request_id' => $request->request_id,
+            'event_type' => 'certificate_request.fulfilled',
+            'status' => 'success',
+            'message' => 'The ACME certificate was imported.',
+            'metadata' => ['acme_attempt_id' => $attempt->attempt_id],
+        ]);
+
+        $verifier = Mockery::mock(AcmeHttpChallengeVerifier::class);
+        $verifier->shouldNotReceive('verify');
+
+        $authorizations = Mockery::mock(AcmeAuthorizationService::class);
+        $authorizations->shouldNotReceive('acknowledgeAndCheck');
+
+        $finalization = Mockery::mock(AcmeFinalizationService::class);
+        $finalization->shouldNotReceive('finalize');
+
+        $notifier = Mockery::mock(CertificateRenewalFailureNotifier::class);
+        $notifier->shouldReceive('dispatchPendingNotifications')->andReturn(0);
+        $notifier->shouldNotReceive('notifyIfExhausted');
+
+        $deployment = Mockery::mock(CertificateDeploymentService::class);
+        $deployment->shouldNotReceive('deploy');
+
+        $results = (new CertificateRenewalHttpAcmeProcessor(
+            $verifier,
+            $authorizations,
+            $finalization,
+            $notifier,
+            $deployment,
+        ))->process();
+
+        $this->assertSame(['issued' => 1, 'waiting' => 0, 'failed' => 0], $results);
+        $this->assertSame(CertificateStatus::Valid, $issuedCertificate->fresh()->status);
+        $this->assertDatabaseHas('certificate_events', [
+            'profile_id' => $profile->profile_id,
+            'request_id' => $request->request_id,
+            'event_type' => 'certificate.renewal_acme_issued',
+            'status' => 'issued',
+            'metadata->deployed' => false,
+        ]);
+    }
+
     public function test_it_recovers_an_issued_attempt_when_the_worker_crashed_before_recording_the_renewal_event(): void
     {
         config(['certificate-management.acme.enabled' => true]);
