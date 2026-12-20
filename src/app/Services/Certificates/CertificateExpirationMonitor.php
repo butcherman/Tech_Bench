@@ -11,17 +11,17 @@ class CertificateExpirationMonitor
 {
     public function __construct(private CertificateExpirationNotifier $notifier) {}
 
-    public const WARNING_WINDOW_DAYS = 30;
+    public const WARNING_WINDOWS_DAYS = [30, 14, 7];
 
     /**
-     * Check active certificates and record lifecycle events once per certificate.
+     * Check active certificates and record each expiration reminder once.
      *
      * @return array{warnings: int, expired: int}
      */
     public function check(?Carbon $now = null): array
     {
         $now ??= now();
-        $warningDate = $now->copy()->addDays(self::WARNING_WINDOW_DAYS);
+        $warningDate = $now->copy()->addDays(self::WARNING_WINDOWS_DAYS[0]);
         $results = ['warnings' => 0, 'expired' => 0];
 
         Certificate::query()
@@ -64,16 +64,28 @@ class CertificateExpirationMonitor
                             return;
                         }
 
+                        $daysRemaining = (int) $now->diffInDays($lockedCertificate->expires_at);
+                        $warningWindowDays = collect(self::WARNING_WINDOWS_DAYS)
+                            ->first(fn (int $days): bool => $daysRemaining <= $days);
+
+                        if ($warningWindowDays === null) {
+                            return;
+                        }
+
+                        $eventType = $warningWindowDays === 30
+                            ? 'certificate.expiration_warning'
+                            : "certificate.expiration_warning_{$warningWindowDays}_days";
+
                         $event = $lockedCertificate->events()->firstOrCreate(
-                            ['event_type' => 'certificate.expiration_warning'],
+                            ['event_type' => $eventType],
                             [
                                 'profile_id' => $lockedCertificate->profile_id,
                                 'status' => 'warning',
-                                'message' => 'The active certificate expires within 30 days.',
+                                'message' => "The active certificate expires within {$warningWindowDays} days.",
                                 'metadata' => [
                                     'expires_at' => $lockedCertificate->expires_at->toIso8601String(),
-                                    'days_remaining' => (int) $now->diffInDays($lockedCertificate->expires_at),
-                                    'warning_window_days' => self::WARNING_WINDOW_DAYS,
+                                    'days_remaining' => $daysRemaining,
+                                    'warning_window_days' => $warningWindowDays,
                                 ],
                             ],
                         );
