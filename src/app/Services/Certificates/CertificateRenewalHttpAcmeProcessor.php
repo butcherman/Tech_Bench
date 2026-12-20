@@ -4,6 +4,8 @@ namespace App\Services\Certificates;
 
 use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;
+use App\Enums\CertificateStatus;
+use App\Models\Certificate;
 use App\Models\CertificateAcmeAttempt;
 use App\Models\CertificateEvent;
 use App\Models\CertificateRequest;
@@ -19,6 +21,7 @@ class CertificateRenewalHttpAcmeProcessor
         private readonly AcmeAuthorizationService $authorizations,
         private readonly AcmeFinalizationService $finalization,
         private readonly CertificateRenewalFailureNotifier $failureNotifier,
+        private readonly CertificateDeploymentService $deployment,
     ) {}
 
     /**
@@ -85,8 +88,11 @@ class CertificateRenewalHttpAcmeProcessor
                                 continue;
                             }
 
+                            $deployed = $this->deployRenewalCertificate($attempt->certificateRequest, $issuedCertificate);
+
                             $this->recordEvent($attempt, 'certificate.renewal_acme_issued', 'issued', [
                                 'issued_certificate_id' => $issuedCertificate->certificate_id,
+                                'deployed' => $deployed,
                             ]);
                             $results['issued']++;
 
@@ -138,8 +144,19 @@ class CertificateRenewalHttpAcmeProcessor
                         $result = $this->finalization->finalize($attempt);
 
                         if ($result['status'] === 'issued') {
+                            $issuedCertificate = $result['certificate'] ?? null;
+
+                            if (! $issuedCertificate instanceof Certificate) {
+                                $results['waiting']++;
+
+                                continue;
+                            }
+
+                            $deployed = $this->deployRenewalCertificate($attempt->certificateRequest, $issuedCertificate);
+
                             $this->recordEvent($attempt, 'certificate.renewal_acme_issued', 'issued', [
-                                'issued_certificate_id' => $result['certificate']?->certificate_id,
+                                'issued_certificate_id' => $issuedCertificate->certificate_id,
+                                'deployed' => $deployed,
                             ]);
                             $results['issued']++;
                         } elseif ($attempt->fresh()->status === CertificateAcmeAttemptStatus::Failed) {
@@ -172,6 +189,49 @@ class CertificateRenewalHttpAcmeProcessor
             }, 'attempt_id');
 
         return $results;
+    }
+
+    /**
+     * Automatically deploy ordinary HTTP-01 renewals. Wildcard certificates
+     * remain customer-managed because their DNS-01 validation is manual.
+     */
+    private function deployRenewalCertificate(CertificateRequest $request, Certificate $certificate): bool
+    {
+        $names = [$request->common_name, ...($request->sans ?? [])];
+
+        foreach ($names as $name) {
+            if (str_starts_with(trim((string) $name), '*.')) {
+                return false;
+            }
+        }
+
+        $certificate->refresh();
+
+        if ($certificate->status === CertificateStatus::Active) {
+            return true;
+        }
+
+        if ($certificate->status !== CertificateStatus::Valid) {
+            return false;
+        }
+
+        // A failed install needs administrator intervention. A state-sync
+        // failure is handled by the deployment reconciler, not another install.
+        $deploymentNeedsIntervention = CertificateEvent::query()
+            ->where('certificate_id', $certificate->certificate_id)
+            ->whereIn('event_type', [
+                'certificate.deployment_failed',
+                'certificate.deployment_state_sync_failed',
+            ])
+            ->exists();
+
+        if ($deploymentNeedsIntervention) {
+            return false;
+        }
+
+        $deployedCertificate = $this->deployment->deploy($certificate);
+
+        return $deployedCertificate->fresh()->status === CertificateStatus::Active;
     }
 
     private function recordEvent(
@@ -213,7 +273,9 @@ class CertificateRenewalHttpAcmeProcessor
                 'event_type' => $eventType,
                 'status' => $status,
                 'message' => $status === 'issued'
-                    ? 'The ACME renewal certificate was issued and imported; it has not been installed.'
+                    ? (($metadata['deployed'] ?? false)
+                        ? 'The ACME renewal certificate was issued, installed, and activated.'
+                        : 'The ACME renewal certificate was issued. Deployment requires administrator action or DNS validation.')
                     : 'The ACME renewal attempt failed.',
                 'metadata' => [
                     'attempt_id' => $attempt->attempt_id,
