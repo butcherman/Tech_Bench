@@ -42,6 +42,42 @@ class CertificateExpirationMonitorUnitTest extends TestCase
         ]);
     }
 
+    public function test_it_records_distinct_14_day_and_7_day_reminders_once_each(): void
+    {
+        $now = Carbon::parse('2026-12-14 09:00:00');
+        Carbon::setTestNow($now);
+
+        $certificate = $this->makeCertificate(CertificateStatus::Active, $now->copy()->addDays(20));
+        $monitor = app(CertificateExpirationMonitor::class);
+
+        $this->assertSame(['warnings' => 1, 'expired' => 0], $monitor->check());
+
+        Carbon::setTestNow($now->copy()->addDays(7));
+        $this->assertSame(['warnings' => 1, 'expired' => 0], $monitor->check());
+        $this->assertSame(['warnings' => 0, 'expired' => 0], $monitor->check());
+
+        Carbon::setTestNow($now->copy()->addDays(13));
+        $this->assertSame(['warnings' => 1, 'expired' => 0], $monitor->check());
+        $this->assertSame(['warnings' => 0, 'expired' => 0], $monitor->check());
+
+        $this->assertDatabaseCount('certificate_events', 3);
+        $this->assertDatabaseHas('certificate_events', [
+            'certificate_id' => $certificate->certificate_id,
+            'event_type' => 'certificate.expiration_warning',
+            'status' => 'warning',
+        ]);
+        $this->assertDatabaseHas('certificate_events', [
+            'certificate_id' => $certificate->certificate_id,
+            'event_type' => 'certificate.expiration_warning_14_days',
+            'status' => 'warning',
+        ]);
+        $this->assertDatabaseHas('certificate_events', [
+            'certificate_id' => $certificate->certificate_id,
+            'event_type' => 'certificate.expiration_warning_7_days',
+            'status' => 'warning',
+        ]);
+    }
+
     public function test_it_marks_an_expired_active_certificate_and_records_one_expiration_event(): void
     {
         $now = Carbon::parse('2026-12-14 09:00:00');
