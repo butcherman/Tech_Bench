@@ -66,6 +66,7 @@ class CertificateExpirationMonitor
 
                         $daysRemaining = (int) $now->diffInDays($lockedCertificate->expires_at);
                         $warningWindowDays = collect(self::WARNING_WINDOWS_DAYS)
+                            ->sort()
                             ->first(fn (int $days): bool => $daysRemaining <= $days);
 
                         if ($warningWindowDays === null) {
