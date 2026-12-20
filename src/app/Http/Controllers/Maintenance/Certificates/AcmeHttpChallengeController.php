@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Certificates;
+namespace App\Http\Controllers\Maintenance\Certificates;
 
 use App\Enums\CertificateAcmeAttemptStatus;
 use App\Enums\CertificateAcmeChallengeType;

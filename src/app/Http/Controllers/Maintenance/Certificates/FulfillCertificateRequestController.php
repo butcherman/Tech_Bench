@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Maintenance\Certificates;
 
 use App\Enums\CertificateRequestStatus;
 use App\Http\Controllers\Controller;

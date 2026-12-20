@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Maintenance\Certificates;
 
 use App\Enums\CertificateAcmeChallengeType;
 use App\Enums\CertificateRequestStatus;
@@ -13,17 +13,16 @@ use App\Services\Certificates\AcmeAccountService;
 use App\Services\Certificates\AcmeAuthorizationService;
 use App\Services\Certificates\AcmeChallengeService;
 use App\Services\Certificates\AcmeDnsChallengeVerifier;
-use App\Services\Certificates\AcmeFinalizationService;
 use App\Services\Certificates\AcmeDnsIssuanceWorkflow;
-use App\Services\Certificates\CertificateCsrService;
+use App\Services\Certificates\AcmeFinalizationService;
 use App\Services\Certificates\AcmeOrderService;
+use App\Services\Certificates\CertificateCsrService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use RuntimeException;
-use Throwable;
 
 class AcmeCertificateController extends Controller
 {
@@ -206,7 +205,6 @@ class AcmeCertificateController extends Controller
 
         return $this->redirectSuccess('The ACME order is still processing. You can check for issuance again shortly.');
     }
-
 
     public function processAndIssue(
         Request $request,

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Maintenance\Certificates;
 
 use App\Enums\CertificateSource;
 use App\Enums\CertificateStatus;
@@ -76,8 +76,7 @@ class CertificateManagementController extends Controller
                 'identifier' => $profile->identifier,
                 'consumer' => $profile->consumer,
                 'renewalEnabled' => (bool) $profile->renewal_enabled,
-                'canEnableRenewal' => $certificates->contains(fn (Certificate $certificate) =>
-                    $certificate->source === CertificateSource::LetsEncrypt
+                'canEnableRenewal' => $certificates->contains(fn (Certificate $certificate) => $certificate->source === CertificateSource::LetsEncrypt
                     && $certificate->status === CertificateStatus::Active
                 ),
             ] : null,
