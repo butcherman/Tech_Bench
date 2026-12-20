@@ -15,6 +15,7 @@ use App\Services\Certificates\AcmeChallengeService;
 use App\Services\Certificates\AcmeDnsChallengeVerifier;
 use App\Services\Certificates\AcmeFinalizationService;
 use App\Services\Certificates\AcmeDnsIssuanceWorkflow;
+use App\Services\Certificates\CertificateCsrService;
 use App\Services\Certificates\AcmeOrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

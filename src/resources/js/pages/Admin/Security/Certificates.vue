@@ -726,6 +726,8 @@ function deploy(certificate: Certificate) {
                 </div>
             </template>
         </Card>
+            </div>
+        </details>
 
         <details class="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
             <summary class="cursor-pointer text-sm font-semibold text-slate-700">View other validated certificates</summary>
