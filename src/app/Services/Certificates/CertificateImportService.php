@@ -101,7 +101,7 @@ class CertificateImportService
             $privateKeyPem,
             $intermediatePem,
             $trustedCaBundle,
-            CertificateSource::Csr,
+            $acmeAttemptId !== null ? CertificateSource::LetsEncrypt : CertificateSource::Csr,
             $request,
             $acmeAttemptId
         );
