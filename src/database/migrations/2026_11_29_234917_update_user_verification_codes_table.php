@@ -10,7 +10,9 @@ return new class extends Migration
     {
         Schema::table('user_verification_codes', function (Blueprint $table) {
             $table->timestamp('expires_at')->nullable()->after('code');
-            $table->unsignedTinyInteger('attempts')->default(0)->after('expires_at');
+            $table->unsignedTinyInteger('attempts')
+                ->default(0)
+                ->after('expires_at');
 
             $table->unique('user_id');
         });

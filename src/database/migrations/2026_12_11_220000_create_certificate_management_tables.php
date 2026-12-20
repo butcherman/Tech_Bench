@@ -68,7 +68,16 @@ return new class extends Migration
             $table->timestamp('completed_at')->nullable();
             $table->timestamps();
 
+            $table->foreignId('renewal_of_certificate_id')
+                ->nullable()
+                ->constrained('certificates', 'certificate_id')
+                ->restrictOnDelete();
+
             $table->index(['profile_id', 'status']);
+            $table->index(
+                ['renewal_of_certificate_id', 'status'],
+                'certificate_requests_renewal_status_index'
+            );
         });
 
         Schema::create('certificate_events', function (Blueprint $table) {
@@ -88,9 +97,33 @@ return new class extends Migration
             $table->string('status', 32)->nullable();
             $table->text('message')->nullable();
             $table->json('metadata')->nullable();
+            $table->timestamp('notification_dispatched_at')->nullable();
+            $table->timestamp('notification_failed_at')->nullable();
+            $table->timestamp('notification_dispatching_at')->nullable();
             $table->timestamp('created_at')->useCurrent();
 
             $table->index(['profile_id', 'created_at']);
+            $table->index(
+                ['event_type', 'notification_dispatched_at'],
+                'certificate_events_pending_notifications_index'
+            );
+            $table->index(
+                [
+                    'event_type',
+                    'notification_dispatched_at',
+                    'notification_failed_at',
+                ],
+                'certificate_events_notification_recovery_index',
+            );
+            $table->index(
+                [
+                    'event_type',
+                    'notification_dispatched_at',
+                    'notification_failed_at',
+                    'notification_dispatching_at',
+                ],
+                'certificate_events_notification_claim_index',
+            );
         });
     }
 

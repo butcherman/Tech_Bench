@@ -36,6 +36,7 @@ return new class extends Migration
             $table->json('identifiers');
             $table->text('order_url')->nullable();
             $table->json('authorization_urls')->nullable();
+            $table->json('challenges')->nullable();
             $table->text('finalize_url')->nullable();
             $table->string('challenge_token', 255)->nullable();
             $table->text('challenge_value')->nullable();
