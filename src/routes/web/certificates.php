@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Maintenance\Certificates\AcmeCertificateController;
 use App\Http\Controllers\Maintenance\Certificates\AcmeHttpChallengeController;
+use App\Http\Controllers\Maintenance\Certificates\AddCertificateController;
 use App\Http\Controllers\Maintenance\Certificates\CertificateManagementController;
 use App\Http\Controllers\Maintenance\Certificates\CreateCertificateRequestController;
 use App\Http\Controllers\Maintenance\Certificates\DeployCertificateController;
@@ -21,6 +22,10 @@ Route::middleware('auth.secure')
         Route::get('/', CertificateManagementController::class)
             ->name('index')
             ->breadcrumb('Certificates', 'maint.index');
+
+        Route::get('add', AddCertificateController::class)
+            ->name('create')
+            ->breadcrumb('Add Certificate', 'admin.certificates');
 
         Route::post('renewal', [
             CertificateManagementController::class,
