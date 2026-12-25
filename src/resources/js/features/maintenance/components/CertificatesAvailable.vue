@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseBadge from "@/core/components/badges/BaseBadge.vue";
+import BaseButton from "@/core/components/buttons/BaseButton.vue";
 import Card from "@/core/components/Card.vue";
 import { router } from "@inertiajs/vue3";
 import { useCertificateHelper } from "@/features/maintenance/composables/certificateHelper";
@@ -91,14 +92,13 @@ const deploy = (certificate: Certificate) => {
                             </span>
                         </td>
                         <td class="px-3 py-3 text-right">
-                            <button
+                            <BaseButton
                                 v-if="canDeploy && certificate.deployable"
-                                type="button"
-                                class="pointer rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                                size="sm"
+                                text="Install"
+                                variant="primary"
                                 @click="deploy(certificate)"
-                            >
-                                Install
-                            </button>
+                            />
                             <span v-else class="text-xs text-slate-400">—</span>
                         </td>
                     </tr>
