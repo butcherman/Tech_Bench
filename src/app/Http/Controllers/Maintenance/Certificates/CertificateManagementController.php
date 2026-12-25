@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AppSettings;
 use App\Models\Certificate;
 use App\Models\CertificateProfile;
+use App\Services\Certificates\CertificateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -16,56 +17,23 @@ use Inertia\Response;
 
 class CertificateManagementController extends Controller
 {
+    public function __construct(protected CertificateService $svc) {}
+
     public function __invoke(): Response
     {
         $this->authorize('update', AppSettings::class);
 
-        $profile = CertificateProfile::query()
-            ->where('identifier', 'tech-bench-web')
-            ->first();
-
-        $certificates = $profile
-            ? $profile->certificates()
-                ->orderByRaw("CASE WHEN status = 'active' THEN 0 WHEN status = 'valid' THEN 1 ELSE 2 END")
-                ->orderByDesc('expires_at')
-                ->get()
-            : collect();
-
-        $active = $certificates->first(
-            fn (Certificate $certificate) => $certificate->status === CertificateStatus::Active
-        );
-
-        $deploymentEvents = $profile
-            ? $profile->events()
-                ->whereIn('event_type', [
-                    'certificate.deployed',
-                    'certificate.deployment_failed',
-                    'certificate.deployment_state_sync_failed',
-                    'certificate.deployment_state_reconciled',
-                ])
-                ->orderByDesc('created_at')
-                ->orderByDesc('event_id')
-                ->limit(10)
-                ->get()
-                ->map(fn ($event) => [
-                    'id' => $event->event_id,
-                    'certificateId' => $event->certificate_id,
-                    'eventType' => $event->event_type,
-                    'status' => $event->status,
-                    'message' => $event->message,
-                    'createdAtLabel' => $event->created_at?->format('M j, Y g:i A'),
-                ])
-                ->values()
-            : collect();
+        $profile = $this->svc->getDefaultProfile();
+        $certificates = $this->svc->getProfileCertificates($profile);
+        $active = $this->svc->getActiveCertificate($profile);
 
         return Inertia::render('Maintenance/Certificates/Index', [
             'activeCertificate' => $active ? $this->certificateData($active) : null,
-            'deploymentEvents' => $deploymentEvents,
+            'deploymentEvents' => $this->svc->getProfileEvents($profile),
             'certificates' => $certificates->map(
                 fn (Certificate $certificate) => $this->certificateData($certificate)
             )->values(),
             'canDeploy' => true,
-
         ]);
     }
 

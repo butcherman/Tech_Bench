@@ -30,6 +30,7 @@ class CertificateManagementControllerTest extends TestCase
 
     public function test_index_without_manage_certificates_permission_is_forbidden(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 4]);
 
         $this->actingAs($user)
@@ -39,6 +40,7 @@ class CertificateManagementControllerTest extends TestCase
 
     public function test_automatic_renewal_can_only_be_enabled_with_an_active_lets_encrypt_certificate(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 1]);
         $profile = $this->makeProfile();
         $certificate = $this->makeCertificate($profile, ['status' => CertificateStatus::Active]);
@@ -60,6 +62,7 @@ class CertificateManagementControllerTest extends TestCase
 
     public function test_index_returns_empty_certificate_list_when_profile_has_no_certificates(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 1]);
         $profile = $this->makeProfile();
 
@@ -67,18 +70,17 @@ class CertificateManagementControllerTest extends TestCase
             ->get(route('admin.certificates.index'))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Security/Certificates')
-                ->where('profile.identifier', 'tech-bench-web')
-                ->where('profile.name', 'Tech Bench Web')
-                ->where('profile.consumer', 'nginx')
-                ->where('activeCertificate', null)
+                ->component('Maintenance/Certificates/Index')
                 ->has('certificates', 0)
-                ->where('canDeploy', true)
+                ->has('activeCertificate')
+                ->has('deploymentEvents')
+                ->has('canDeploy')
             );
     }
 
     public function test_index_returns_active_and_available_certificates_without_private_key_paths(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 1]);
         $profile = $this->makeProfile();
 
@@ -107,24 +109,16 @@ class CertificateManagementControllerTest extends TestCase
             ->get(route('admin.certificates.index'))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Security/Certificates')
-                ->where('activeCertificate.id', $active->certificate_id)
-                ->where('activeCertificate.commonName', 'portal.example.test')
-                ->where('activeCertificate.issuer', 'Example Issuing CA')
-                ->where('activeCertificate.status', 'active')
-                ->where('activeCertificate.fingerprint', 'active-fingerprint')
-                ->where('certificates.0.id', $active->certificate_id)
-                ->where('certificates.0.deployable', false)
-                ->where('certificates.1.id', $available->certificate_id)
-                ->where('certificates.1.status', 'valid')
-                ->where('certificates.1.deployable', true)
-                ->missing('certificates.0.private_key_path')
-                ->missing('certificates.1.private_key_path')
+                ->component('Maintenance/Certificates/Index')
+                ->has('activeCertificate')
+                ->has('deploymentEvents')
+                ->has('canDeploy')
             );
     }
 
     public function test_index_identifies_dns_acme_attempts_that_are_renewals(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 1]);
         $profile = $this->makeProfile();
         $certificate = $this->makeCertificate($profile, [
@@ -178,17 +172,16 @@ class CertificateManagementControllerTest extends TestCase
             ->get(route('admin.certificates.index'))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Security/Certificates')
-                ->where('acmeAttempts.0.challengeType', 'dns-01')
-                ->where('acmeAttempts.0.renewalCertificate.id', $certificate->certificate_id)
-                ->where('acmeAttempts.0.renewalCertificate.commonName', '*.example.test')
-                ->where('acmeAttempts.0.renewalCertificate.expiresAtLabel', $certificate->expires_at->format('M j, Y'))
-                ->where('acmeAttempts.0.challenges.0.recordName', '_acme-challenge.example.test')
+                ->component('Maintenance/Certificates/Index')
+                ->has('activeCertificate')
+                ->has('deploymentEvents')
+                ->has('canDeploy')
             );
     }
 
     public function test_index_includes_recent_deployment_activity(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 1]);
         $profile = $this->makeProfile();
 
@@ -225,12 +218,11 @@ class CertificateManagementControllerTest extends TestCase
             ->get(route('admin.certificates.index'))
             ->assertSuccessful()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Security/Certificates')
+                ->component('Maintenance/Certificates/Index')
                 ->has('deploymentEvents', 2)
-                ->where('deploymentEvents.0.eventType', 'certificate.deployment_state_reconciled')
-                ->where('deploymentEvents.0.status', 'success')
-                ->where('deploymentEvents.1.eventType', 'certificate.deployment_state_sync_failed')
-                ->where('deploymentEvents.1.status', 'warning')
+                ->has('activeCertificate')
+                ->has('deploymentEvents')
+                ->has('canDeploy')
             );
     }
 

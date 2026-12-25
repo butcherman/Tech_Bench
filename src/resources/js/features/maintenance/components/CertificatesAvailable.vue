@@ -3,7 +3,10 @@ import BaseBadge from "@/core/components/badges/BaseBadge.vue";
 import Card from "@/core/components/Card.vue";
 import { router } from "@inertiajs/vue3";
 import { useCertificateHelper } from "@/features/maintenance/composables/certificateHelper";
-import { create } from "@/wayfinder/routes/admin/certificates";
+import {
+    create,
+    deploy as deployUrl,
+} from "@/wayfinder/routes/admin/certificates";
 
 const props = defineProps<{
     certificates: Certificate[];
@@ -22,11 +25,7 @@ const deploy = (certificate: Certificate) => {
         return;
     }
 
-    router.post(
-        "/administration/certificates/" + certificate.id + "/deploy",
-        {},
-        { preserveScroll: true },
-    );
+    router.post(deployUrl.url(certificate.id), {}, { preserveScroll: true });
 };
 </script>
 
@@ -95,7 +94,7 @@ const deploy = (certificate: Certificate) => {
                             <button
                                 v-if="canDeploy && certificate.deployable"
                                 type="button"
-                                class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                                class="pointer rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
                                 @click="deploy(certificate)"
                             >
                                 Install

@@ -25,7 +25,7 @@ Route::middleware('auth.secure')
 
         Route::get('add', AddCertificateController::class)
             ->name('create')
-            ->breadcrumb('Add Certificate', 'admin.certificates');
+            ->breadcrumb('Add Certificate', 'admin.certificates.index');
 
         Route::post('renewal', [
             CertificateManagementController::class,

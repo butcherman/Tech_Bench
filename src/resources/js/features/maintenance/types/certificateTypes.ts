@@ -9,3 +9,18 @@ type Certificate = {
     activatedAtLabel: string | null;
     deployable: boolean;
 };
+
+type CertificateProfile = {
+    name: string;
+    identifier: string;
+    consumer: string;
+    renewalEnabled: boolean;
+    canEnableRenewal: boolean;
+};
+
+type CertUploadOption = {
+    label: string;
+    value: CertUploadValue;
+};
+
+type CertUploadValue = "csr" | "upload" | "acme";
