@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { router, useForm } from "@inertiajs/vue3";
-import { ref } from "vue";
 import Card from "@/core/components/Card.vue";
 import CertificateImportForm from "../forms/CertificateImportForm.vue";
 

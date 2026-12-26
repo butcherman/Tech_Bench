@@ -3,6 +3,7 @@ import AppLayout from "@/layouts/AppLayout.vue";
 import CertificateDeploymentActivity from "@/features/maintenance/components/CertificateDeploymentActivity.vue";
 import CertificateInstalled from "@/features/maintenance/components/CertificateInstalled.vue";
 import CertificatesAvailable from "@/features/maintenance/components/CertificatesAvailable.vue";
+import CertificatesRequests from "@/features/maintenance/components/CertificatesRequests.vue";
 
 defineOptions({ layout: AppLayout });
 
@@ -18,6 +19,14 @@ const props = defineProps<{
     }[];
     certificates: Certificate[];
     canDeploy: boolean;
+    certificateRequests: {
+        id: number;
+        commonName: string;
+        sans: string[];
+        algorithm: string;
+        status: string;
+        requestedAtLabel: string | null;
+    }[];
 }>();
 </script>
 
@@ -32,7 +41,8 @@ const props = defineProps<{
         </div>
 
         <CertificateInstalled :active-certificate />
-        <CertificateDeploymentActivity :deployment-events />
         <CertificatesAvailable :certificates :can-deploy />
+        <CertificateDeploymentActivity :deployment-events />
+        <CertificatesRequests :certificate-requests />
     </div>
 </template>

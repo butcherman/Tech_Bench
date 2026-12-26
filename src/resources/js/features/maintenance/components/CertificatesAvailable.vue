@@ -37,7 +37,7 @@ const deploy = (certificate: Certificate) => {
     >
         <template #append-title>
             <BaseBadge
-                text="Add Certificate"
+                text="Import Certificate"
                 icon="plus"
                 variant="info"
                 :href="create.url()"

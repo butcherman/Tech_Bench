@@ -29,11 +29,12 @@ class CertificateManagementController extends Controller
 
         return Inertia::render('Maintenance/Certificates/Index', [
             'activeCertificate' => $active ? $this->certificateData($active) : null,
+            'canDeploy' => true,
+            'certificateRequests' => $this->svc->getCsrRequests($profile),
             'deploymentEvents' => $this->svc->getProfileEvents($profile),
             'certificates' => $certificates->map(
                 fn (Certificate $certificate) => $this->certificateData($certificate)
             )->values(),
-            'canDeploy' => true,
         ]);
     }
 

@@ -4,15 +4,30 @@ namespace App\Http\Requests\Admin;
 
 use App\Models\AppSettings;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Override;
 
 class CreateCertificateRequest extends FormRequest
 {
-    protected $errorBag = 'csr_error';
+    protected $errorBag = 'form_error';
 
     public function authorize(): bool
     {
         return $this->user()?->can('update', AppSettings::class) ?? false;
+    }
+
+    #[Override]
+    protected function prepareForValidation()
+    {
+        $array = Str::of($this->input('sans'))
+            ->split('/[\r\n,]+/')
+            ->map(fn ($item) => trim($item))
+            ->filter()
+            ->values()
+            ->toArray();
+
+        $this->merge(['sans' => $array]);
     }
 
     public function rules(): array

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import AcmeEnrollment from "@/features/maintenance/components/AcmeEnrollment.vue";
 import AppLayout from "@/layouts/AppLayout.vue";
-import CertificateUpload from "@/features/maintenance/components/CertificateUpload.vue";
 import Card from "@/core/components/Card.vue";
+import CertificateUpload from "@/features/maintenance/components/CertificateUpload.vue";
 import GenerateCsr from "@/features/maintenance/components/GenerateCsr.vue";
 import { ref, computed } from "vue";
 
@@ -10,9 +10,7 @@ defineOptions({ layout: AppLayout });
 
 const props = defineProps<{
     profile: CertificateProfile | null;
-
     defaultHostname: string;
-    // certificateRequests: { id: number; commonName: string; sans: string[]; algorithm: string; status: string; requestedAtLabel: string | null }[];
     acmeAccount: {
         status: string;
         contactEmail: string;
@@ -70,9 +68,9 @@ const isActive = (val: CertUploadValue) => {
                     </li>
                 </ul>
             </Card>
-            <Card class="flex-3">
-                <div><component :is="uploadComponent" v-bind="props" /></div>
-            </Card>
+            <div class="flex-3">
+                <component :is="uploadComponent" v-bind="props" />
+            </div>
         </div>
     </div>
 </template>

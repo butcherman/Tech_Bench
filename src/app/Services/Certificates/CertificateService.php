@@ -5,6 +5,7 @@ namespace App\Services\Certificates;
 use App\Enums\CertificateStatus;
 use App\Models\Certificate;
 use App\Models\CertificateProfile;
+use App\Models\CertificateRequest;
 
 class CertificateService
 {
@@ -65,5 +66,24 @@ class CertificateService
                 'createdAtLabel' => $event->created_at?->format('M j, Y g:i A'),
             ])
             ->values();
+    }
+
+    /**
+     * Get the pending CSR Requests for given profile
+     */
+    public function getCsrRequests(CertificateProfile $profile)
+    {
+        return $profile->requests()->latest('requested_at')->get()->map(
+            fn (CertificateRequest $certificateRequest) => [
+                'id' => $certificateRequest->request_id,
+                'commonName' => $certificateRequest->common_name,
+                'sans' => $certificateRequest->sans ?? [],
+                'algorithm' => $certificateRequest->key_algorithm->value === 'rsa'
+                    ? 'RSA '.$certificateRequest->key_size
+                    : 'ECDSA P-256',
+                'status' => $certificateRequest->status->value,
+                'requestedAtLabel' => $certificateRequest->requested_at?->format('M j, Y g:i A'),
+            ]
+        )->values();
     }
 }
