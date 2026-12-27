@@ -4,6 +4,7 @@ import CertificateDeploymentActivity from "@/features/maintenance/components/Cer
 import CertificateInstalled from "@/features/maintenance/components/CertificateInstalled.vue";
 import CertificatesAvailable from "@/features/maintenance/components/CertificatesAvailable.vue";
 import CertificatesRequests from "@/features/maintenance/components/CertificatesRequests.vue";
+import AcmeAttempts from "@/features/maintenance/components/AcmeAttempts.vue";
 
 defineOptions({ layout: AppLayout });
 
@@ -27,6 +28,7 @@ const props = defineProps<{
         status: string;
         requestedAtLabel: string | null;
     }[];
+    acmeAttempts: AcmeAttempt[];
 }>();
 </script>
 
@@ -42,6 +44,7 @@ const props = defineProps<{
 
         <CertificateInstalled :active-certificate />
         <CertificatesAvailable :certificates :can-deploy />
+        <AcmeAttempts :acme-attempts />
         <CertificateDeploymentActivity :deployment-events />
         <CertificatesRequests :certificate-requests />
     </div>

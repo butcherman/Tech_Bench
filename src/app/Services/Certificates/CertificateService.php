@@ -4,6 +4,8 @@ namespace App\Services\Certificates;
 
 use App\Enums\CertificateStatus;
 use App\Models\Certificate;
+use App\Models\CertificateAcmeAccount;
+use App\Models\CertificateAcmeAttempt;
 use App\Models\CertificateProfile;
 use App\Models\CertificateRequest;
 
@@ -83,6 +85,65 @@ class CertificateService
                     : 'ECDSA P-256',
                 'status' => $certificateRequest->status->value,
                 'requestedAtLabel' => $certificateRequest->requested_at?->format('M j, Y g:i A'),
+            ]
+        )->values();
+    }
+
+    /**
+     * Get the registered Acme Account
+     */
+    public function getAcmeAccount()
+    {
+        $directoryUrl = (string) config('certificate-management.acme.directory');
+        $acmeAccount = CertificateAcmeAccount::query()
+            ->where('directory_hash', hash('sha256', $directoryUrl))
+            ->first();
+
+        if (! $acmeAccount) {
+            return null;
+        }
+
+        return [
+            'status' => $acmeAccount->status,
+            'contactEmail' => $acmeAccount->contact_email,
+            'registeredAtLabel' => $acmeAccount->registered_at?->format('M j, Y g:i A'),
+        ];
+    }
+
+    /**
+     * Get a list of Acme Attempts
+     */
+    public function getAcmeAttempts(CertificateProfile $profile)
+    {
+        $acmeAttempts = $profile->acmeAttempts()
+            ->with('certificateRequest.renewalOf')
+            ->latest()
+            ->get();
+
+        return $acmeAttempts->map(
+            fn (CertificateAcmeAttempt $attempt) => [
+                'id' => $attempt->attempt_id,
+                'requestId' => $attempt->request_id,
+                'commonName' => $attempt->certificateRequest?->common_name,
+                'renewalCertificate' => $attempt->certificateRequest?->renewalOf ? [
+                    'id' => $attempt->certificateRequest->renewalOf->certificate_id,
+                    'commonName' => $attempt->certificateRequest->renewalOf->common_name,
+                    'expiresAtLabel' => $attempt->certificateRequest->renewalOf->expires_at?->format('M j, Y'),
+                ] : null,
+                'challengeType' => $attempt->challenge_type->value,
+                'status' => $attempt->status->value,
+                'challenges' => collect($attempt->challenges ?? [])->map(
+                    fn (array $challenge) => [
+                        'identifier' => $challenge['identifier'] ?? null,
+                        'status' => $challenge['status'] ?? 'pending',
+                        'recordName' => $challenge['record_name'] ?? null,
+                        'path' => $challenge['path'] ?? null,
+                        'value' => $challenge['value'] ?? null,
+                        'expiresAt' => $challenge['expires_at'] ?? null,
+                    ]
+                )->values(),
+                'failureMessage' => $attempt->failure_message,
+                'expiresAtLabel' => $attempt->expires_at?->format('M j, Y g:i A'),
             ]
         )->values();
     }

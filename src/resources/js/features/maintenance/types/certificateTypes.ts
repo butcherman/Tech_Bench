@@ -24,3 +24,32 @@ type CertUploadOption = {
 };
 
 type CertUploadValue = "csr" | "upload" | "acme";
+
+type AcmeAccount = {
+        status: string;
+        contactEmail: string;
+        registeredAtLabel: string | null;
+    }
+
+type AcmeAttempt = {
+        id: number;
+        requestId: number;
+        commonName: string | null;
+        renewalCertificate: {
+            id: number;
+            commonName: string;
+            expiresAtLabel: string | null;
+        } | null;
+        challengeType: string;
+        status: string;
+        challenges: {
+            identifier: string | null;
+            status: string;
+            recordName: string | null;
+            path: string | null;
+            value: string | null;
+            expiresAt: string | null;
+        }[];
+        failureMessage: string | null;
+        expiresAtLabel: string | null;
+    }

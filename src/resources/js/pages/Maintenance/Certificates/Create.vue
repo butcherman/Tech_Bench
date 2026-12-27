@@ -11,11 +11,9 @@ defineOptions({ layout: AppLayout });
 const props = defineProps<{
     profile: CertificateProfile | null;
     defaultHostname: string;
-    acmeAccount: {
-        status: string;
-        contactEmail: string;
-        registeredAtLabel: string | null;
-    } | null;
+    acmeEnabled: boolean;
+    acmeAccount: AcmeAccount | null;
+    acmeAttempts: AcmeAttempt[];
 }>();
 
 const uploadOptions: CertUploadOption[] = [

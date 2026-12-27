@@ -35,6 +35,7 @@ class CertificateManagementController extends Controller
             'certificates' => $certificates->map(
                 fn (Certificate $certificate) => $this->certificateData($certificate)
             )->values(),
+            'acmeAttempts' => $this->svc->getAcmeAttempts($profile),
         ]);
     }
 
