@@ -1,13 +1,6 @@
 <?php
 
 return [
-    'sidecar' => [
-        'url' => env('SIDECAR_API_URL', 'http://dockerManager:8080'),
-        'api_key' => env('DOCKER_MANAGER_API_KEY'),
-        'connect_timeout' => (int) env('SIDECAR_API_CONNECT_TIMEOUT', 5),
-        'timeout' => (int) env('SIDECAR_API_TIMEOUT', 90),
-    ],
-
     'renewal' => [
         'window_days' => (int) env('CERTIFICATE_RENEWAL_WINDOW_DAYS', 30),
         'acme_retry_delays_minutes' => [60, 240, 720],
@@ -16,7 +9,7 @@ return [
     ],
 
     'acme' => [
-        'enabled' => (bool) env('ACME_ENABLED', false),
+        'enabled' => (bool) env('ACME_ENABLED', true),
         'directory' => env('ACME_DIRECTORY_URL', 'https://acme-v02.api.letsencrypt.org/directory'),
         'connect_timeout' => (int) env('ACME_CONNECT_TIMEOUT', 5),
         'timeout' => (int) env('ACME_TIMEOUT', 30),

@@ -22,8 +22,8 @@ class SidecarCertificateClient
         string $privateKey,
         ?string $chain = null,
     ): array {
-        $baseUrl = rtrim((string) config('certificate-management.sidecar.url'), '/');
-        $apiKey = config('certificate-management.sidecar.api_key');
+        $baseUrl = rtrim((string) config('serivces.docker_manager.url'), '/');
+        $apiKey = config('serivces.docker_manager.api_key');
 
         if ($baseUrl === '' || ! filter_var($baseUrl, FILTER_VALIDATE_URL)) {
             throw new RuntimeException('The Sidecar API URL is not configured correctly.');
@@ -40,8 +40,8 @@ class SidecarCertificateClient
                 ->withToken($apiKey)
                 ->acceptJson()
                 ->asJson()
-                ->connectTimeout((int) config('certificate-management.sidecar.connect_timeout', 5))
-                ->timeout((int) config('certificate-management.sidecar.timeout', 90))
+                ->connectTimeout((int) config('serivces.docker_manager.connect_timeout', 5))
+                ->timeout((int) config('serivces.docker_manager.timeout', 90))
                 ->post('/api/certificates/'.self::TARGET.'/install', [
                     'certificate' => $certificate,
                     'private_key' => $privateKey,
@@ -80,7 +80,6 @@ class SidecarCertificateClient
         ];
     }
 
-
     /**
      * Retrieve the SHA-256 fingerprint currently presented by the live NGINX
      * endpoint. This is used to reconcile Tech Bench state after an interrupted
@@ -96,8 +95,8 @@ class SidecarCertificateClient
             throw new RuntimeException('The certificate verification hostname is invalid.');
         }
 
-        $baseUrl = rtrim((string) config('certificate-management.sidecar.url'), '/');
-        $apiKey = config('certificate-management.sidecar.api_key');
+        $baseUrl = rtrim((string) config('serivces.docker_manager.url'), '/');
+        $apiKey = config('serivces.docker_manager.api_key');
 
         if ($baseUrl === '' || ! filter_var($baseUrl, FILTER_VALIDATE_URL)) {
             throw new RuntimeException('The Sidecar API URL is not configured correctly.');
@@ -111,8 +110,8 @@ class SidecarCertificateClient
             $response = Http::baseUrl($baseUrl)
                 ->withToken($apiKey)
                 ->acceptJson()
-                ->connectTimeout((int) config('certificate-management.sidecar.connect_timeout', 5))
-                ->timeout((int) config('certificate-management.sidecar.timeout', 10))
+                ->connectTimeout((int) config('serivces.docker_manager.connect_timeout', 5))
+                ->timeout((int) config('serivces.docker_manager.timeout', 10))
                 ->get('/api/certificates/'.self::TARGET.'/fingerprint', [
                     'server_name' => $serverName,
                 ]);

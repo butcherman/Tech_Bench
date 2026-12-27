@@ -34,6 +34,7 @@ class CertificateRequestControllerTest extends TestCase
 
     public function test_user_without_app_settings_permission_cannot_create_a_certificate_request(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 4]);
 
         $this->actingAs($user)
@@ -43,6 +44,7 @@ class CertificateRequestControllerTest extends TestCase
 
     public function test_authorized_user_can_create_and_download_a_csr_without_exposing_the_private_key(): void
     {
+        /** @var User $user */
         $user = User::factory()->createQuietly(['role_id' => 1]);
 
         $this->actingAs($user)
@@ -70,7 +72,7 @@ class CertificateRequestControllerTest extends TestCase
     {
         return [
             'common_name' => 'portal.example.test',
-            'sans' => ['portal.example.test', 'www.example.test'],
+            'sans' => 'portal.example.test, www.example.test',
             'organization' => 'Example Company',
             'key_algorithm' => 'rsa',
             'key_size' => 2048,

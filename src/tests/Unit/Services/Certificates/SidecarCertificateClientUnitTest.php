@@ -11,6 +11,7 @@ use Tests\TestCase;
 class SidecarCertificateClientUnitTest extends TestCase
 {
     private string $certificate;
+
     private string $fingerprint;
 
     protected function setUp(): void
@@ -18,10 +19,10 @@ class SidecarCertificateClientUnitTest extends TestCase
         parent::setUp();
 
         config([
-            'certificate-management.sidecar.url' => 'http://dockerManager:8080',
-            'certificate-management.sidecar.api_key' => 'test-sidecar-api-key',
-            'certificate-management.sidecar.connect_timeout' => 5,
-            'certificate-management.sidecar.timeout' => 90,
+            'serivces.docker_manager.url' => 'http://dockerManager:8080',
+            'serivces.docker_manager.api_key' => 'test-sidecar-api-key',
+            'serivces.docker_manager.connect_timeout' => 5,
+            'serivces.docker_manager.timeout' => 90,
         ]);
 
         $key = openssl_pkey_new([
@@ -58,8 +59,7 @@ class SidecarCertificateClientUnitTest extends TestCase
             'fingerprint' => $this->fingerprint,
         ], $result);
 
-        Http::assertSent(fn (Request $request): bool =>
-            strtolower($request->url()) === 'http://dockermanager:8080/api/certificates/tech-bench-web/install'
+        Http::assertSent(fn (Request $request): bool => strtolower($request->url()) === 'http://dockermanager:8080/api/certificates/tech-bench-web/install'
             && $request->hasHeader('Authorization', 'Bearer test-sidecar-api-key')
             && $request['certificate'] === $this->certificate
             && $request['private_key'] === 'private-key-pem'
@@ -126,7 +126,6 @@ class SidecarCertificateClientUnitTest extends TestCase
         app(SidecarCertificateClient::class)->install($this->certificate, 'private-key-pem');
     }
 
-
     public function test_it_returns_the_live_nginx_certificate_fingerprint(): void
     {
         Http::fake([
@@ -139,8 +138,7 @@ class SidecarCertificateClientUnitTest extends TestCase
         $result = app(SidecarCertificateClient::class)->liveFingerprint('portal.example.test');
 
         $this->assertSame($this->fingerprint, $result);
-        Http::assertSent(fn (Request $request): bool =>
-            strtolower($request->url()) === 'http://dockermanager:8080/api/certificates/tech-bench-web/fingerprint?server_name=portal.example.test'
+        Http::assertSent(fn (Request $request): bool => strtolower($request->url()) === 'http://dockermanager:8080/api/certificates/tech-bench-web/fingerprint?server_name=portal.example.test'
             && $request->hasHeader('Authorization', 'Bearer test-sidecar-api-key')
         );
     }
@@ -174,7 +172,7 @@ class SidecarCertificateClientUnitTest extends TestCase
 
     public function test_it_requires_a_configured_api_key(): void
     {
-        config(['certificate-management.sidecar.api_key' => null]);
+        config(['serivces.docker_manager.api_key' => null]);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('API key is not configured');
