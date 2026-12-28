@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             PhoneNumberTypeSeeder::class,
             CustomerFileTypeSeeder::class,
             TechTipTypeSeeder::class,
+            CertificateProfileSeeder::class,
         ]);
 
         CacheData::clearCache();
