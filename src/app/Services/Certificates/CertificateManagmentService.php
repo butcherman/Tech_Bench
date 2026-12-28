@@ -1,17 +1,18 @@
 <?php
 
-namespace App\Services\Maintenance;
+namespace App\Services\Certificates;
 
 use App\Enums\CertificateStatus;
 use App\Models\Certificate;
 use App\Models\CertificateProfile;
+use Illuminate\Database\Eloquent\Collection;
 
 class CertificateManagmentService
 {
     /**
      * Return the default certificate profile for the Tech Bench
      */
-    public function getDefaultProfile()
+    public function getDefaultProfile(): CertificateProfile
     {
         return CertificateProfile::where('identifier', 'tech-bench-web')
             ->first();
@@ -20,7 +21,7 @@ class CertificateManagmentService
     /**
      * Get the list of certificates attached to the given profile
      */
-    public function getProfileCertificates(CertificateProfile $profile)
+    public function getProfileCertificates(CertificateProfile $profile): Collection
     {
         return $profile->certificates()
             ->orderByRaw("CASE WHEN status = 'active' THEN 0 WHEN status = 'valid' THEN 1 ELSE 2 END")
@@ -31,7 +32,7 @@ class CertificateManagmentService
     /**
      * Get the active certificate for the given profile
      */
-    public function getActiveCertificate(CertificateProfile $profile)
+    public function getActiveCertificate(CertificateProfile $profile): ?Certificate
     {
         $certificates = $this->getProfileCertificates($profile);
 

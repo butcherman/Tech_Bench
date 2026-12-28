@@ -21,6 +21,6 @@ const props = defineProps<{
             </p>
         </div>
         <ActiveCertificate :active-certificate />
-        <!-- <ImportCertificate /> -->
+        <ImportCertificate />
     </div>
 </template>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Maintenance\Certificates\CertificateManagementController;
+use App\Http\Controllers\Maintenance\Certificates\ImportCertificateController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth.secure')
@@ -13,6 +14,9 @@ Route::middleware('auth.secure')
         | /maintenance/certificates
         |-----------------------------------------------------------------------
         */
+        Route::post('/import-certificate', ImportCertificateController::class)
+            ->name('import');
+
         Route::get('/', CertificateManagementController::class)
             ->name('index')
             ->breadcrumb('Certificates', 'maint.index');
